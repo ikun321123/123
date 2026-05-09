@@ -18,6 +18,10 @@ class CreateRunRequest(BaseModel):
     course_scope: list[str] = Field(default_factory=list)
 
 
+class FollowupRunRequest(BaseModel):
+    message: str = Field(min_length=1)
+
+
 class CreateRunResponse(ApiEnvelope):
     run_id: str
     status: str
@@ -32,6 +36,20 @@ class RunSnapshotResponse(ApiEnvelope):
     status: str
     current_stage: str | None = None
     created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class RegenerateCardRequest(BaseModel):
+    card_id: str
+    stage_id: str | None = None
+
+
+class RegenerateCardResponse(ApiEnvelope):
+    run_id: str
+    card_id: str
+    stage_id: str | None = None
+    status: str
+    message: str | None = None
     updated_at: datetime | None = None
 
 
@@ -59,3 +77,10 @@ class CancelRunResponse(ApiEnvelope):
     status: str
     current_stage: str | None = None
     message: str | None = None
+
+
+class FollowupRunResponse(ApiEnvelope):
+    run_id: str
+    status: str
+    current_stage: str | None = None
+    accepted_at: datetime

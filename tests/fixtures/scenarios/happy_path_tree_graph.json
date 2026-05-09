@@ -1,0 +1,60 @@
+{
+  "scenario_name": "happy_path_tree_graph",
+  "description": "Baseline happy-path scenario for a new learning-package run.",
+  "request": {
+    "user_input": "I am weak on trees and graphs and want a short final-exam review.",
+    "goal_type": "final-exam",
+    "time_budget": "7_days",
+    "preferred_resource_style": [
+      "explanation",
+      "quiz",
+      "code-demo"
+    ],
+    "course_scope": [
+      "tree",
+      "graph",
+      "sorting"
+    ]
+  },
+  "expected_run": {
+    "status": "completed",
+    "current_stage": "stage_1_foundation"
+  },
+  "expected_cards": [
+    {
+      "card_type": "concept_explainer",
+      "status": "ready"
+    },
+    {
+      "card_type": "knowledge_map",
+      "status": "ready"
+    },
+    {
+      "card_type": "practice_set",
+      "status": "ready"
+    },
+    {
+      "card_type": "code_demo",
+      "status": "ready"
+    },
+    {
+      "card_type": "learning_path",
+      "status": "ready"
+    }
+  ],
+  "expected_event_sequence": [
+    "run_status",
+    "profile_ready",
+    "snapshot_frozen",
+    "path_ready",
+    "card_ready",
+    "run_completed"
+  ],
+  "fixtures": {
+    "sse_stream": "tests/fixtures/sse/happy_path_tree_graph_stream.jsonl"
+  },
+  "notes": [
+    "Use this as the starting point for replay coverage.",
+    "Create separate scenario manifests for cancel, regenerate, and follow-up flows."
+  ]
+}

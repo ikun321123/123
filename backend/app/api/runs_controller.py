@@ -4,20 +4,28 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 
 from .contracts import (
     RunCancellationHandler,
+    RunCardRegenerationHandler,
     RunCreationHandler,
     RunEventsReader,
+    RunFollowupHandler,
     RunSnapshotReader,
 )
 from .dependencies import (
     get_run_creation_handler,
     get_run_cancellation_handler,
+    get_run_card_regeneration_handler,
     get_run_events_reader,
+    get_run_followup_handler,
     get_run_snapshot_reader,
 )
 from .schemas import (
     CancelRunResponse,
     CreateRunRequest,
     CreateRunResponse,
+    FollowupRunRequest,
+    FollowupRunResponse,
+    RegenerateCardRequest,
+    RegenerateCardResponse,
     RunEventsListResponse,
     RunSnapshotResponse,
 )
@@ -75,3 +83,30 @@ async def cancel_run(
 ) -> CancelRunResponse:
     result = await handler.cancel_run(run_id)
     return CancelRunResponse.model_validate(result)
+
+
+@router.post("/{run_id}/actions/regenerate-card", response_model=RegenerateCardResponse)
+async def regenerate_card(
+    run_id: str,
+    payload: RegenerateCardRequest,
+    handler: RunCardRegenerationHandler = Depends(get_run_card_regeneration_handler),
+) -> RegenerateCardResponse:
+    result = await handler.regenerate_card(
+        run_id,
+        card_id=payload.card_id,
+        stage_id=payload.stage_id,
+    )
+    return RegenerateCardResponse.model_validate(result)
+
+
+@router.post("/{run_id}/followups", response_model=FollowupRunResponse)
+async def submit_followup(
+    run_id: str,
+    payload: FollowupRunRequest,
+    handler: RunFollowupHandler = Depends(get_run_followup_handler),
+) -> FollowupRunResponse:
+    result = await handler.submit_followup(
+        run_id,
+        message=payload.message,
+    )
+    return FollowupRunResponse.model_validate(result)

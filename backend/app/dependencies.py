@@ -90,9 +90,48 @@ class RunCancellationHandlerAdapter:
                 "message": "run not found",
             }
 
+        if run.status == "cancelled" or run.cancel_state == "cancelled":
+            return {
+                "run_id": run.run_id,
+                "status": "cancelled",
+                "current_stage": run.current_stage,
+                "message": "Run already cancelled.",
+            }
+
+        if run.status == "cancelling" or run.cancel_state == "cancelling":
+            return {
+                "run_id": run.run_id,
+                "status": "cancelling",
+                "current_stage": run.current_stage,
+                "message": "Cancellation already in progress.",
+            }
+
+        cancelling_at = datetime.now(UTC).isoformat()
+        run.status = "cancelling"
+        run.cancel_state = "cancelling"
+        run.updated_at = cancelling_at
+        run.append_sidebar_event("Cancelling run")
+        self._run_repository.save(run)
+        self._event_repository.append(
+            {
+                "event_id": f"evt_cancelling_{run_id}",
+                "run_id": run_id,
+                "event_type": "run_status",
+                "stage": "system",
+                "payload": {
+                    "message": "Cancellation requested.",
+                    "status": "cancelling",
+                    "current_stage": run.current_stage,
+                },
+                "created_at": cancelling_at,
+            }
+        )
+
+        cancelled_at = datetime.now(UTC).isoformat()
         run.status = "cancelled"
         run.cancel_state = "cancelled"
-        run.updated_at = datetime.now(UTC).isoformat()
+        run.updated_at = cancelled_at
+        run.append_sidebar_event("Run cancelled")
         self._run_repository.save(run)
         self._event_repository.append(
             {
@@ -100,15 +139,99 @@ class RunCancellationHandlerAdapter:
                 "run_id": run_id,
                 "event_type": "run_cancelled",
                 "stage": "system",
-                "payload": {"message": "本次生成已取消"},
-                "created_at": run.updated_at,
+                "payload": {"message": "Run cancelled.", "status": "cancelled"},
+                "created_at": cancelled_at,
             }
         )
         return {
             "run_id": run.run_id,
-            "status": run.status,
+            "status": "cancelling",
             "current_stage": run.current_stage,
-            "message": "本次生成已取消",
+            "message": "Cancellation requested.",
+        }
+
+
+class RunCardRegenerationHandlerAdapter:
+    def __init__(self, orchestrator: DemoRunOrchestrator) -> None:
+        self._orchestrator = orchestrator
+
+    async def regenerate_card(
+        self,
+        run_id: str,
+        *,
+        card_id: str,
+        stage_id: str | None = None,
+    ) -> dict[str, Any]:
+        result = await self._orchestrator.regenerate_card(
+            run_id,
+            card_id,
+            stage_id=stage_id,
+        )
+        if result is None:
+            return {
+                "run_id": run_id,
+                "card_id": card_id,
+                "stage_id": stage_id,
+                "status": "not_found",
+                "message": "run or card not found",
+                "updated_at": None,
+            }
+        return result
+
+
+class RunFollowupHandlerAdapter:
+    def __init__(
+        self,
+        run_repository: InMemoryRunRepository,
+        event_repository: InMemoryEventRepository,
+        orchestrator: DemoRunOrchestrator,
+    ) -> None:
+        self._run_repository = run_repository
+        self._event_repository = event_repository
+        self._orchestrator = orchestrator
+
+    async def submit_followup(
+        self,
+        run_id: str,
+        *,
+        message: str,
+    ) -> dict[str, Any]:
+        run = self._run_repository.get_model_by_run_id(run_id)
+        accepted_at = datetime.now(UTC).isoformat()
+        if run is None:
+            return {
+                "run_id": run_id,
+                "status": "not_found",
+                "current_stage": None,
+                "accepted_at": accepted_at,
+            }
+
+        run.status = "streaming"
+        run.updated_at = accepted_at
+        run.sidebar_summary["input_summary"] = message
+        run.append_sidebar_event("Followup accepted")
+        self._run_repository.save(run)
+        self._event_repository.append(
+            {
+                "event_id": f"evt_followup_{run_id}",
+                "run_id": run_id,
+                "event_type": "run_status",
+                "stage": "system",
+                "payload": {
+                    "message": "Followup accepted.",
+                    "status": "streaming",
+                    "current_stage": run.current_stage,
+                },
+                "created_at": accepted_at,
+            }
+        )
+
+        await self._orchestrator.regenerate_stage_from_followup(run_id, message=message)
+        return {
+            "run_id": run.run_id,
+            "status": "streaming",
+            "current_stage": run.current_stage,
+            "accepted_at": accepted_at,
         }
 
 
@@ -178,6 +301,12 @@ class DependencyContainer:
 
     def create_run_cancellation_handler(self) -> RunCancellationHandlerAdapter:
         return RunCancellationHandlerAdapter(self.run_repository, self.event_repository)
+
+    def create_run_card_regeneration_handler(self) -> RunCardRegenerationHandlerAdapter:
+        return RunCardRegenerationHandlerAdapter(self.orchestrator)
+
+    def create_run_followup_handler(self) -> RunFollowupHandlerAdapter:
+        return RunFollowupHandlerAdapter(self.run_repository, self.event_repository, self.orchestrator)
 
     def create_run_event_stream(self) -> RunEventStreamAdapter:
         return RunEventStreamAdapter(self.event_repository)

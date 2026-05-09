@@ -1,25 +1,192 @@
-import type { ResourceCard, RunSnapshot } from "@/src/lib/types";
+"use client";
+
+import { useState } from "react";
+
+import type {
+  CardAction,
+  CardActionHandler,
+  CardActionState,
+  ResourceCard,
+  RunSnapshot,
+} from "@/src/lib/types";
 import styles from "./learning-workspace.module.css";
 
 interface LearningWorkspaceProps {
   run: RunSnapshot | null;
   currentStageCards: ResourceCard[];
   streamState: string;
+  onCardAction?: CardActionHandler;
 }
 
-export function LearningWorkspace({ run, currentStageCards, streamState }: LearningWorkspaceProps) {
+function buildActionKey(cardId: string, actionId: string) {
+  return `${cardId}:${actionId}`;
+}
+
+function normalizeActionMessage(error: unknown) {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  return "Action unavailable right now.";
+}
+
+export function LearningWorkspace({
+  run,
+  currentStageCards,
+  streamState,
+  onCardAction,
+}: LearningWorkspaceProps) {
+  const [actionStates, setActionStates] = useState<Record<string, CardActionState>>({});
+
   const path = run?.learning_path;
   const primaryCard = currentStageCards.find((card) => card.card_type === "concept_explainer");
   const actionCard = currentStageCards.find((card) => card.card_type === "practice_set");
   const currentStageLabel =
-    path?.stages?.find((stage) => stage.stage_id === run?.current_stage)?.label ?? run?.current_stage ?? "未开始";
+    path?.stages?.find((stage) => stage.stage_id === run?.current_stage)?.label ?? run?.current_stage ?? "Not started";
+
+  async function handleCardAction(card: ResourceCard, action: CardAction, retryOf?: string) {
+    if (!run) {
+      return;
+    }
+
+    const actionKey = buildActionKey(card.card_id, action.action_id);
+    setActionStates((current) => ({
+      ...current,
+      [actionKey]: {
+        status: "pending",
+        message: undefined,
+        disabled: true,
+        retryOf,
+      },
+    }));
+
+    try {
+      if (!onCardAction) {
+        throw new Error("This action is not wired yet.");
+      }
+
+      await onCardAction({
+        runId: run.run_id,
+        stageId: card.stage_id,
+        cardId: card.card_id,
+        action,
+      });
+
+      setActionStates((current) => ({
+        ...current,
+        [actionKey]: {
+          status: "idle",
+          message:
+            action.kind === "regenerate_card"
+              ? "Card refresh requested."
+              : action.kind === "cancel_run"
+                ? "Cancellation requested."
+                : "Action completed.",
+          disabled: false,
+        },
+      }));
+    } catch (error) {
+      setActionStates((current) => ({
+        ...current,
+        [actionKey]: {
+          status: "error",
+          message: normalizeActionMessage(error),
+          disabled: false,
+          retryOf,
+        },
+      }));
+    }
+  }
+
+  function renderActionShell(card: ResourceCard) {
+    const cardActions = card.actions ?? [];
+    const canRetryCard = card.retryable && card.error;
+
+    if (!cardActions.length && !canRetryCard) {
+      return null;
+    }
+
+    return (
+      <div className={styles.actionShell}>
+        <div className={styles.actionRow}>
+          {cardActions.map((action) => {
+            const actionKey = buildActionKey(card.card_id, action.action_id);
+            const state = actionStates[actionKey];
+            const isPending = state?.status === "pending";
+            const isDisabled = Boolean(state?.disabled) || card.status === "pending" || card.status === "streaming";
+
+            return (
+              <button
+                className={styles.actionButton}
+                disabled={isDisabled}
+                key={action.action_id}
+                onClick={() => void handleCardAction(card, action)}
+                type="button"
+              >
+                <span>{action.label}</span>
+                <span className={styles.actionMeta}>{isPending ? "Working..." : action.kind}</span>
+              </button>
+            );
+          })}
+
+          {canRetryCard ? (
+            <button
+              className={styles.retryButton}
+              disabled={card.status === "pending" || card.status === "streaming"}
+              onClick={() =>
+                void handleCardAction(
+                  card,
+                  {
+                    action_id: `${card.card_id}-retry`,
+                    label: "Retry",
+                    kind: "retry",
+                  },
+                  card.error?.code,
+                )
+              }
+              type="button"
+            >
+              <span>Retry</span>
+              <span className={styles.actionMeta}>retry</span>
+            </button>
+          ) : null}
+        </div>
+
+        {cardActions.map((action) => {
+          const actionKey = buildActionKey(card.card_id, action.action_id);
+          const state = actionStates[actionKey];
+
+          if (!state || state.status === "idle" || !state.message) {
+            return null;
+          }
+
+          return (
+            <p
+              className={state.status === "error" ? styles.actionFeedbackError : styles.actionFeedback}
+              key={`${actionKey}-feedback`}
+            >
+              {state.message}
+            </p>
+          );
+        })}
+
+        {canRetryCard ? (
+          <div className={styles.errorSlot}>
+            <p className={styles.errorTitle}>This card failed to generate</p>
+            <p className={styles.errorMessage}>{card.error?.message}</p>
+            {card.error?.recover_hint ? <p className={styles.errorHint}>{card.error.recover_hint}</p> : null}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className={styles.workspace}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>学习工作台</p>
-          <h2 className={styles.title}>{path?.path_title || "等待生成专属学习包"}</h2>
+          <p className={styles.eyebrow}>Learning Workspace</p>
+          <h2 className={styles.title}>{path?.path_title || "Waiting for your personalized learning package"}</h2>
         </div>
         <div className={styles.statusPanel}>
           <span className={styles.badge}>{run?.status || "idle"}</span>
@@ -28,19 +195,19 @@ export function LearningWorkspace({ run, currentStageCards, streamState }: Learn
       </header>
 
       <section className={styles.overviewCard}>
-        <h3 className={styles.sectionTitle}>学习包总览</h3>
+        <h3 className={styles.sectionTitle}>Overview</h3>
         <p className={styles.text}>
-          {run?.sidebar_summary?.input_summary || "还没有生成学习包。先在左侧告诉系统你薄弱的主题和目标。"}
+          {run?.sidebar_summary?.input_summary || "No learning package yet. Use the sidebar to describe your weak spots and your goal."}
         </p>
         <div className={styles.metaRow}>
-          <span>当前阶段：{currentStageLabel}</span>
-          <span>预计总时长：{path?.estimated_total_time || "待生成"}</span>
-          <span>知识单元：{run?.retrieval_snapshot_summary?.unit_count ?? 0}</span>
+          <span>Current stage: {currentStageLabel}</span>
+          <span>Estimated duration: {path?.estimated_total_time || "Pending"}</span>
+          <span>Knowledge units: {run?.retrieval_snapshot_summary?.unit_count ?? 0}</span>
         </div>
       </section>
 
       <section className={styles.overviewCard}>
-        <h3 className={styles.sectionTitle}>学习阶段</h3>
+        <h3 className={styles.sectionTitle}>Stages</h3>
         <div className={styles.stageList}>
           {path?.stages?.length ? (
             path.stages.map((stage) => (
@@ -51,15 +218,15 @@ export function LearningWorkspace({ run, currentStageCards, streamState }: Learn
               </div>
             ))
           ) : (
-            <p className={styles.text}>等待学习路径生成。</p>
+            <p className={styles.text}>Waiting for the learning path to be generated.</p>
           )}
         </div>
       </section>
 
       <section className={styles.stageSection}>
         <div className={styles.stageHeader}>
-          <h3 className={styles.sectionTitle}>第一阶段主卡</h3>
-          <p className={styles.stageHint}>默认只先把主卡和当前动作展开，辅助信息保持轻量。</p>
+          <h3 className={styles.sectionTitle}>Stage focus</h3>
+          <p className={styles.stageHint}>We keep the current explanation card and action card expanded first, while supporting details stay lightweight.</p>
         </div>
 
         {primaryCard ? (
@@ -92,27 +259,27 @@ export function LearningWorkspace({ run, currentStageCards, streamState }: Learn
                   </p>
                 </div>
               ) : (
-                <pre className={styles.bodyPreview}>
-                  {JSON.stringify(primaryCard.body, null, 2)}
-                </pre>
+                <pre className={styles.bodyPreview}>{JSON.stringify(primaryCard.body, null, 2)}</pre>
               )}
             </div>
 
             <div className={styles.citationBox}>
-              <strong>依据摘要</strong>
+              <strong>Evidence summary</strong>
               <ul>
                 {primaryCard.citations.map((citation) => (
                   <li key={citation.unit_id}>
-                    {citation.label}：{citation.reason}
+                    {citation.label}: {citation.reason}
                   </li>
                 ))}
               </ul>
             </div>
+
+            {renderActionShell(primaryCard)}
           </article>
         ) : (
           <section className={styles.emptyState}>
-            <h4>等待第一张讲解卡</h4>
-            <p>当后端完成最小学习包生成后，这里会先落下一张主讲解卡。</p>
+            <h4>Waiting for the first explanation card</h4>
+            <p>Once the backend finishes the minimal package generation, the first teaching card will land here.</p>
           </section>
         )}
 
@@ -138,28 +305,28 @@ export function LearningWorkspace({ run, currentStageCards, streamState }: Learn
                 <div className={styles.questionList}>
                   {((actionCard.body.questions as Array<{ prompt?: string; hint?: string }>) ?? []).map((question, index) => (
                     <div className={styles.questionItem} key={`${actionCard.card_id}-${index}`}>
-                      <strong>问题 {index + 1}</strong>
+                      <strong>Question {index + 1}</strong>
                       <p className={styles.paragraph}>{question.prompt}</p>
-                      {question.hint ? <p className={styles.hint}>提示：{question.hint}</p> : null}
+                      {question.hint ? <p className={styles.hint}>Hint: {question.hint}</p> : null}
                     </div>
                   ))}
                 </div>
               ) : (
-                <pre className={styles.bodyPreview}>
-                  {JSON.stringify(actionCard.body, null, 2)}
-                </pre>
+                <pre className={styles.bodyPreview}>{JSON.stringify(actionCard.body, null, 2)}</pre>
               )}
             </div>
             <div className={styles.citationBox}>
-              <strong>依据摘要</strong>
+              <strong>Evidence summary</strong>
               <ul>
                 {actionCard.citations.map((citation) => (
                   <li key={citation.unit_id}>
-                    {citation.label}：{citation.reason}
+                    {citation.label}: {citation.reason}
                   </li>
                 ))}
               </ul>
             </div>
+
+            {renderActionShell(actionCard)}
           </article>
         ) : null}
       </section>

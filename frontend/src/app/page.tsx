@@ -5,21 +5,54 @@ import { useEffect, useRef, useState } from "react";
 import { PageShell } from "@/src/components/layout/PageShell";
 import { CopilotSidebar } from "@/src/components/sidebar/CopilotSidebar";
 import { LearningWorkspace } from "@/src/components/workspace/LearningWorkspace";
-import { createRun, getRunSnapshot } from "@/src/lib/api";
+import {
+  cancelRun,
+  createRun,
+  getRunSnapshot,
+  regenerateCard,
+  submitRunFollowup,
+} from "@/src/lib/api";
 import { connectRunStream } from "@/src/lib/sse";
-import type { ResourceCard, RunSnapshot } from "@/src/lib/types";
+import type {
+  CardActionRequest,
+  CreateRunPayload,
+  ResourceCard,
+  RunSnapshot,
+  RunStatus,
+  SseMessage,
+} from "@/src/lib/types";
+
+type ComposerMode = "create" | "followup";
+
+const DEFAULT_CREATE_PAYLOAD: Omit<CreateRunPayload, "user_input"> = {
+  goal_type: "final-exam",
+  time_budget: "7_days",
+  preferred_resource_style: ["explanation", "quiz", "code-demo"],
+  course_scope: ["tree", "graph", "sorting"],
+};
 
 function buildIdempotencyKey() {
   return `frontend-${Date.now()}`;
 }
 
+function isTerminalRunStatus(status: RunStatus | string | undefined): boolean {
+  return status === "completed" || status === "partial_completed" || status === "failed" || status === "cancelled";
+}
+
 export default function HomePage() {
-  const [draft, setDraft] = useState("我数据结构里树和图很弱，准备期末，想补基础再刷题。");
+  const [draft, setDraft] = useState(
+    "I struggle with trees and graphs in data structures, and I want a focused prep plan before finals.",
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
   const [run, setRun] = useState<RunSnapshot | null>(null);
-  const [streamState, setStreamState] = useState("未连接");
+  const [streamState, setStreamState] = useState("Not connected");
   const [errorMessage, setErrorMessage] = useState("");
+  const [lastSubmittedPrompt, setLastSubmittedPrompt] = useState("");
   const eventSourceRef = useRef<EventSource | null>(null);
+  const cancelledRunIdRef = useRef<string | null>(null);
+
+  const composerMode: ComposerMode = run ? "followup" : "create";
 
   useEffect(() => {
     return () => {
@@ -27,73 +60,234 @@ export default function HomePage() {
     };
   }, []);
 
+  async function refreshRunSnapshot(runId: string) {
+    const nextSnapshot = await getRunSnapshot(runId);
+    setRun(nextSnapshot);
+    return nextSnapshot;
+  }
+
+  function closeRunStream() {
+    eventSourceRef.current?.close();
+    eventSourceRef.current = null;
+  }
+
+  function connectToRun(runId: string) {
+    closeRunStream();
+    eventSourceRef.current = connectRunStream(
+      runId,
+      (message) => {
+        void handleStreamMessage(runId, message).catch((error: unknown) => {
+          const nextMessage = error instanceof Error ? error.message : "Failed to process run updates.";
+          setErrorMessage(nextMessage);
+        });
+      },
+      () => setStreamState("SSE connected"),
+      () => {
+        if (cancelledRunIdRef.current === runId) {
+          setStreamState("SSE closed");
+          return;
+        }
+        setStreamState("SSE error");
+      },
+    );
+  }
+
+  async function handleStreamMessage(runId: string, message: SseMessage) {
+    setStreamState(`Received: ${message.event}`);
+
+    if (message.event === "run_cancelled") {
+      cancelledRunIdRef.current = runId;
+      setIsCancelling(false);
+      closeRunStream();
+      const nextSnapshot = await refreshRunSnapshot(runId);
+      setStreamState(`Cancelled: ${nextSnapshot.status}`);
+      return;
+    }
+
+    if (
+      message.event === "run_status" ||
+      message.event === "profile_ready" ||
+      message.event === "snapshot_frozen" ||
+      message.event === "path_ready" ||
+      message.event === "card_ready" ||
+      message.event === "card_regeneration_started" ||
+      message.event === "run_completed"
+    ) {
+      const nextSnapshot = await refreshRunSnapshot(runId);
+
+      if (nextSnapshot.status === "cancelling") {
+        setIsCancelling(true);
+      }
+
+      if (isTerminalRunStatus(nextSnapshot.status) && nextSnapshot.status !== "cancelled") {
+        closeRunStream();
+      }
+    }
+  }
+
   async function handleCreateRun() {
+    const nextPrompt = draft.trim();
+    if (!nextPrompt) {
+      return;
+    }
+
     setIsSubmitting(true);
+    setIsCancelling(false);
     setErrorMessage("");
+    cancelledRunIdRef.current = null;
+    closeRunStream();
+
     try {
       const createResponse = await createRun(
         {
-          user_input: draft,
-          goal_type: "final-exam",
-          time_budget: "7_days",
-          preferred_resource_style: ["explanation", "quiz", "code-demo"],
-          course_scope: ["tree", "graph", "sorting"],
+          ...DEFAULT_CREATE_PAYLOAD,
+          user_input: nextPrompt,
         },
         buildIdempotencyKey(),
       );
 
-      const snapshot = await getRunSnapshot(createResponse.run_id);
-      setRun(snapshot);
-      setStreamState(`已创建：${createResponse.status}`);
-
-      eventSourceRef.current?.close();
-      eventSourceRef.current = connectRunStream(
-        createResponse.run_id,
-        async (message) => {
-          setStreamState(`已接收：${message.event}`);
-          if (
-            message.event === "run_status" ||
-            message.event === "profile_ready" ||
-            message.event === "snapshot_frozen" ||
-            message.event === "path_ready" ||
-            message.event === "card_ready" ||
-            message.event === "run_completed"
-          ) {
-            const nextSnapshot = await getRunSnapshot(createResponse.run_id);
-            setRun(nextSnapshot);
-          }
-        },
-        () => setStreamState("SSE 已连接"),
-        () => setStreamState("SSE 连接异常"),
-      );
+      await refreshRunSnapshot(createResponse.run_id);
+      setLastSubmittedPrompt(nextPrompt);
+      setDraft("");
+      setStreamState(`Created: ${createResponse.status}`);
+      connectToRun(createResponse.run_id);
     } catch (error) {
-      const nextMessage = error instanceof Error ? error.message : "创建学习包失败";
+      const nextMessage = error instanceof Error ? error.message : "Failed to create learning run.";
       setErrorMessage(nextMessage);
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  async function handleFollowupSubmit() {
+    const nextPrompt = draft.trim();
+    if (!run || !nextPrompt) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage("");
+    try {
+      const response = await submitRunFollowup(run.run_id, { message: nextPrompt });
+      setLastSubmittedPrompt(nextPrompt);
+      setDraft("");
+      setStreamState(`Followup accepted: ${response.status}`);
+      await refreshRunSnapshot(run.run_id);
+      connectToRun(run.run_id);
+    } catch (error) {
+      const nextMessage = error instanceof Error ? error.message : "Failed to send followup.";
+      setErrorMessage(nextMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleSubmit() {
+    if (composerMode === "create") {
+      await handleCreateRun();
+      return;
+    }
+
+    await handleFollowupSubmit();
+  }
+
+  async function handleCancelRun() {
+    if (!run?.run_id || isCancelling || !run.status || isTerminalRunStatus(run.status)) {
+      return;
+    }
+
+    setErrorMessage("");
+    setIsCancelling(true);
+    setRun((current) => {
+      if (current?.run_id !== run.run_id) {
+        return current;
+      }
+
+      return {
+        ...current,
+        status: "cancelling",
+        cancel_state: "cancelling",
+      };
+    });
+    setStreamState("Cancelling...");
+
+    try {
+      const response = await cancelRun(run.run_id);
+      setStreamState(response.message ?? `Cancelling: ${response.status}`);
+      const nextSnapshot = await refreshRunSnapshot(run.run_id);
+
+      if (nextSnapshot.status === "cancelled") {
+        cancelledRunIdRef.current = run.run_id;
+        setIsCancelling(false);
+        closeRunStream();
+        setStreamState("Cancelled");
+      }
+    } catch (error) {
+      const nextMessage = error instanceof Error ? error.message : "Failed to cancel run.";
+      setErrorMessage(nextMessage);
+      setIsCancelling(false);
+      await refreshRunSnapshot(run.run_id);
+    }
+  }
+
+  async function handleCardAction(request: CardActionRequest) {
+    if (request.action.kind !== "regenerate_card") {
+      throw new Error(`Unsupported action kind: ${request.action.kind}`);
+    }
+
+    const response = await regenerateCard(request.runId, {
+      card_id: request.cardId,
+      stage_id: request.stageId,
+    });
+
+    if (response.status !== "accepted") {
+      throw new Error(response.message || "Card refresh was not accepted.");
+    }
+
+    await refreshRunSnapshot(request.runId);
+  }
+
   const currentStageId = run?.current_stage;
-  const currentStageCards: ResourceCard[] = currentStageId
-    ? (run?.cards_by_stage?.[currentStageId] ?? [])
-    : [];
+  const currentStageCards: ResourceCard[] = currentStageId ? (run?.cards_by_stage?.[currentStageId] ?? []) : [];
+  const canCancel =
+    Boolean(run?.run_id) &&
+    !isSubmitting &&
+    !isCancelling &&
+    !isTerminalRunStatus(run?.status);
+  const inputSummary = run?.sidebar_summary?.input_summary ?? lastSubmittedPrompt;
+  const events = run?.sidebar_summary?.latest_key_events ?? [];
 
   return (
-    <PageShell
-      sidebar={
-        <CopilotSidebar
-          inputSummary={run?.sidebar_summary?.input_summary ?? ""}
-          events={run?.sidebar_summary?.latest_key_events ?? []}
-          draft={draft}
-          isSubmitting={isSubmitting}
-          errorMessage={errorMessage}
-          streamState={streamState}
-          onDraftChange={setDraft}
-          onSubmit={handleCreateRun}
-        />
-      }
-      workspace={<LearningWorkspace run={run} currentStageCards={currentStageCards} streamState={streamState} />}
-    />
+    <div>
+      <div style={{ display: "flex", justifyContent: "flex-end", padding: "12px 24px 0" }}>
+        <button disabled={!canCancel} onClick={handleCancelRun} type="button">
+          {isCancelling || run?.status === "cancelling" ? "Cancelling..." : "Cancel run"}
+        </button>
+      </div>
+      <PageShell
+        sidebar={
+          <CopilotSidebar
+            mode={composerMode}
+            runId={run?.run_id ?? null}
+            inputSummary={inputSummary}
+            events={events}
+            draft={draft}
+            isSubmitting={isSubmitting}
+            errorMessage={errorMessage}
+            streamState={streamState}
+            onDraftChange={setDraft}
+            onSubmit={handleSubmit}
+          />
+        }
+        workspace={
+          <LearningWorkspace
+            run={run}
+            currentStageCards={currentStageCards}
+            streamState={streamState}
+            onCardAction={handleCardAction}
+          />
+        }
+      />
+    </div>
   );
 }

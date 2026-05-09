@@ -35,6 +35,27 @@ class RunCancellationHandler(Protocol):
         """Cancel a run and return a serialized acknowledgement."""
 
 
+class RunCardRegenerationHandler(Protocol):
+    async def regenerate_card(
+        self,
+        run_id: str,
+        *,
+        card_id: str,
+        stage_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Regenerate a single card and return a serialized acknowledgement."""
+
+
+class RunFollowupHandler(Protocol):
+    async def submit_followup(
+        self,
+        run_id: str,
+        *,
+        message: str,
+    ) -> dict[str, Any]:
+        """Submit a followup message for an existing run."""
+
+
 class RunEventStream(Protocol):
     async def stream_events(
         self,
@@ -51,4 +72,6 @@ class ApiServices:
     run_snapshot_reader: RunSnapshotReader | None = None
     run_events_reader: RunEventsReader | None = None
     run_cancellation_handler: RunCancellationHandler | None = None
+    run_card_regeneration_handler: RunCardRegenerationHandler | None = None
+    run_followup_handler: RunFollowupHandler | None = None
     run_event_stream: RunEventStream | None = None

@@ -8,8 +8,10 @@ from .contracts import (
     ApiServices,
     RunCreationHandler,
     RunCancellationHandler,
+    RunCardRegenerationHandler,
     RunEventStream,
     RunEventsReader,
+    RunFollowupHandler,
     RunSnapshotReader,
 )
 
@@ -66,6 +68,20 @@ def get_run_cancellation_handler(request: Request) -> RunCancellationHandler:
     if services.run_cancellation_handler is None:
         raise _missing_dependency("run_cancellation_handler")
     return services.run_cancellation_handler
+
+
+def get_run_card_regeneration_handler(request: Request) -> RunCardRegenerationHandler:
+    services = get_api_services(request)
+    if services.run_card_regeneration_handler is None:
+        raise _missing_dependency("run_card_regeneration_handler")
+    return services.run_card_regeneration_handler
+
+
+def get_run_followup_handler(request: Request) -> RunFollowupHandler:
+    services = get_api_services(request)
+    if services.run_followup_handler is None:
+        raise _missing_dependency("run_followup_handler")
+    return services.run_followup_handler
 
 
 def get_run_event_stream(request: Request) -> RunEventStream:

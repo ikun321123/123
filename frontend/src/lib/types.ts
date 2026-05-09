@@ -29,6 +29,24 @@ export interface CardAction {
   kind: string;
 }
 
+export type CardActionVisualState = "idle" | "pending" | "error";
+
+export interface CardActionState {
+  status: CardActionVisualState;
+  message?: string;
+  disabled?: boolean;
+  retryOf?: string;
+}
+
+export interface CardActionRequest {
+  runId: string;
+  stageId: string;
+  cardId: string;
+  action: CardAction;
+}
+
+export type CardActionHandler = (request: CardActionRequest) => Promise<void> | void;
+
 export interface ResourceCard {
   card_id: string;
   run_id: string;
@@ -96,6 +114,10 @@ export interface CreateRunPayload {
   course_scope: string[];
 }
 
+export interface FollowupRunPayload {
+  message: string;
+}
+
 export interface CreateRunResponse {
   run_id: string;
   status: RunStatus;
@@ -105,8 +127,35 @@ export interface CreateRunResponse {
   created_at: string;
 }
 
+export interface FollowupRunResponse {
+  run_id: string;
+  status: RunStatus;
+  current_stage: string;
+  accepted_at: string;
+}
+
+export interface CancelRunResponse {
+  run_id: string;
+  status: string;
+  current_stage?: string | null;
+  message?: string | null;
+}
+
+export interface RegenerateCardPayload {
+  card_id: string;
+  stage_id?: string;
+}
+
+export interface RegenerateCardResponse {
+  run_id: string;
+  card_id: string;
+  stage_id?: string | null;
+  status: string;
+  message?: string | null;
+  updated_at?: string | null;
+}
+
 export interface SseMessage {
   event: string;
   data: Record<string, unknown>;
 }
-

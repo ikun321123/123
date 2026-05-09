@@ -20,7 +20,9 @@ export function connectRunStream(
     "path_ready",
     "card_ready",
     "card_failed",
+    "card_regeneration_started",
     "run_completed",
+    "run_cancelled",
     "heartbeat",
   ];
 
@@ -40,4 +42,3 @@ export function connectRunStream(
 
   return source;
 }
-

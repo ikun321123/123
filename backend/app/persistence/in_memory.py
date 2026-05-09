@@ -16,7 +16,7 @@ class InMemoryRunRepository:
     def save(self, run: Run | Mapping[str, Any]) -> Run:
         model = self._coerce_run(run)
         previous = self._runs.get(model.run_id)
-        if previous is not None and previous.status in {"cancelled", "cancelling"}:
+        if previous is not None and previous.status == "cancelled":
             return previous
         if previous is not None and previous.cancel_state == "cancelled":
             return previous
@@ -123,7 +123,10 @@ class InMemoryEventRepository:
         after_event_id: str | None = None,
         limit: int | None = None,
     ) -> list[RunEvent]:
-        return [RunEvent.from_mapping(event) for event in self.list_by_run_id(run_id, after_event_id=after_event_id, limit=limit)]
+        return [
+            RunEvent.from_mapping(event)
+            for event in self.list_by_run_id(run_id, after_event_id=after_event_id, limit=limit)
+        ]
 
     def _coerce_event(self, event: RunEvent | Mapping[str, Any]) -> RunEvent:
         if isinstance(event, RunEvent):

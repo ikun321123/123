@@ -1,0 +1,6 @@
+{"event":"run_status","data":{"run_id":"run_sample_001","status":"streaming","current_stage":"run_created","message":"Run accepted and queued."}}
+{"event":"profile_ready","data":{"run_id":"run_sample_001","learner_profile":{"weak_topics":["tree","graph"],"goal_type":"final-exam"},"sidebar_message":"Profile ready."}}
+{"event":"snapshot_frozen","data":{"run_id":"run_sample_001","snapshot_id":"snapshot_sample_001","knowledge_version":"2026-05-09.1","unit_count":12,"sidebar_message":"Retrieval snapshot frozen."}}
+{"event":"path_ready","data":{"run_id":"run_sample_001","learning_path":{"path_title":"Trees and graphs foundation pass","current_stage_index":1,"stages":[{"stage_id":"stage_1_foundation","label":"Core distinctions","status":"current"}]},"workspace_message":"Learning path ready."}}
+{"event":"card_ready","data":{"run_id":"run_sample_001","stage_id":"stage_1_foundation","card":{"card_id":"card_001","card_type":"concept_explainer","title":"Tree traversal mental model","status":"ready"}}}
+{"event":"run_completed","data":{"run_id":"run_sample_001","status":"completed","message":"Learning package complete."}}
