@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+import asyncio
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from app.application.create_run_service import CreateRunCommand
 from app.dependencies import container
 from app.main import create_app
@@ -20,6 +26,7 @@ def main() -> None:
             idempotency_key="smoke-001",
         )
     )
+    asyncio.run(container.orchestrator.advance_run(result.run_id))
 
     run = container.run_repository.get_by_run_id(result.run_id)
     events = container.event_repository.list_by_run_id(result.run_id)
