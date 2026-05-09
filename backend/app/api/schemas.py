@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ApiEnvelope(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
+class CreateRunRequest(BaseModel):
+    user_input: str
+    goal_type: str | None = None
+    time_budget: str | None = None
+    preferred_resource_style: list[str] = Field(default_factory=list)
+    course_scope: list[str] = Field(default_factory=list)
+
+
+class CreateRunResponse(ApiEnvelope):
+    run_id: str
+    status: str
+    current_stage: str
+    stream_url: str
+    poll_url: str
+    created_at: datetime
+
+
+class RunSnapshotResponse(ApiEnvelope):
+    run_id: str
+    status: str
+    current_stage: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class RunEventPayload(ApiEnvelope):
+    pass
+
+
+class RunEventResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    event_id: str
+    event_type: str
+    stage: str | None = None
+    payload: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime | None = None
+
+
+class RunEventsListResponse(BaseModel):
+    run_id: str
+    events: list[RunEventResponse]
+
+
+class CancelRunResponse(ApiEnvelope):
+    run_id: str
+    status: str
+    current_stage: str | None = None
+    message: str | None = None

@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+from .resource_card import ResourceCard
+
+
+RunStatus = Literal[
+    "pending",
+    "streaming",
+    "completed",
+    "partial_completed",
+    "failed",
+    "cancelling",
+    "cancelled",
+]
+
+
+@dataclass(slots=True)
+class Run:
+    run_id: str
+    idempotency_key: str | None = None
+    status: RunStatus | str = "pending"
+    current_stage: str = "run_created"
+    learner_profile: dict[str, Any] = field(default_factory=dict)
+    retrieval_snapshot_summary: dict[str, Any] | None = None
+    learning_path: dict[str, Any] = field(default_factory=dict)
+    cards_by_stage: dict[str, list[ResourceCard]] = field(default_factory=dict)
+    sidebar_summary: dict[str, Any] = field(default_factory=dict)
+    timeouts: dict[str, Any] = field(default_factory=dict)
+    cancel_state: str = "active"
+    created_at: str = ""
+    updated_at: str = ""
+
+    def with_updated_timestamp(self, updated_at: str) -> "Run":
+        clone = Run.from_mapping(self.to_dict())
+        clone.updated_at = updated_at
+        return clone
+
+    def set_cards_for_stage(self, stage_id: str, cards: list[ResourceCard | dict[str, Any]]) -> None:
+        self.cards_by_stage[stage_id] = [
+            card if isinstance(card, ResourceCard) else ResourceCard.from_mapping(card)
+            for card in cards
+        ]
+
+    def append_sidebar_event(self, message: str, limit: int = 5) -> None:
+        events = list(self.sidebar_summary.get("latest_key_events", []))
+        events.append(message)
+        self.sidebar_summary["latest_key_events"] = events[-limit:]
+
+    @classmethod
+    def from_mapping(cls, data: dict[str, Any]) -> "Run":
+        raw_cards = data.get("cards_by_stage", {})
+        cards_by_stage: dict[str, list[ResourceCard]] = {}
+        for stage_id, cards in raw_cards.items():
+            cards_by_stage[stage_id] = [
+                card if isinstance(card, ResourceCard) else ResourceCard.from_mapping(card)
+                for card in cards
+            ]
+
+        return cls(
+            run_id=data["run_id"],
+            idempotency_key=data.get("idempotency_key"),
+            status=data.get("status", "pending"),
+            current_stage=data.get("current_stage", "run_created"),
+            learner_profile=deepcopy(data.get("learner_profile", {})),
+            retrieval_snapshot_summary=deepcopy(data.get("retrieval_snapshot_summary")),
+            learning_path=deepcopy(data.get("learning_path", {})),
+            cards_by_stage=cards_by_stage,
+            sidebar_summary=deepcopy(data.get("sidebar_summary", {})),
+            timeouts=deepcopy(data.get("timeouts", {})),
+            cancel_state=data.get("cancel_state", "active"),
+            created_at=data.get("created_at", ""),
+            updated_at=data.get("updated_at", ""),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "run_id": self.run_id,
+            "idempotency_key": self.idempotency_key,
+            "status": self.status,
+            "current_stage": self.current_stage,
+            "learner_profile": deepcopy(self.learner_profile),
+            "retrieval_snapshot_summary": deepcopy(self.retrieval_snapshot_summary),
+            "learning_path": deepcopy(self.learning_path),
+            "cards_by_stage": {
+                stage_id: [card.to_dict() for card in cards]
+                for stage_id, cards in self.cards_by_stage.items()
+            },
+            "sidebar_summary": deepcopy(self.sidebar_summary),
+            "timeouts": deepcopy(self.timeouts),
+            "cancel_state": self.cancel_state,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+        }

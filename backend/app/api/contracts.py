@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, AsyncIterator, Protocol
+
+
+class RunCreationHandler(Protocol):
+    async def create_run(
+        self,
+        payload: dict[str, Any],
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Create or reuse a run and return a serialized acknowledgement."""
+
+
+class RunSnapshotReader(Protocol):
+    async def get_run_snapshot(self, run_id: str) -> dict[str, Any] | None:
+        """Return a serialized run snapshot or None if the run does not exist."""
+
+
+class RunEventsReader(Protocol):
+    async def list_run_events(
+        self,
+        run_id: str,
+        *,
+        limit: int = 50,
+        after_event_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return serialized run events ordered from oldest to newest."""
+
+
+class RunCancellationHandler(Protocol):
+    async def cancel_run(self, run_id: str) -> dict[str, Any]:
+        """Cancel a run and return a serialized acknowledgement."""
+
+
+class RunEventStream(Protocol):
+    async def stream_events(
+        self,
+        run_id: str,
+        *,
+        last_event_id: str | None = None,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Yield serialized SSE-ready event payloads for the run."""
+
+
+@dataclass(slots=True)
+class ApiServices:
+    run_creation_handler: RunCreationHandler | None = None
+    run_snapshot_reader: RunSnapshotReader | None = None
+    run_events_reader: RunEventsReader | None = None
+    run_cancellation_handler: RunCancellationHandler | None = None
+    run_event_stream: RunEventStream | None = None

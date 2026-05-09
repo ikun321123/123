@@ -1,0 +1,7 @@
+﻿{
+  "user_input": "取消测试-最终回归",
+  "goal_type": "final-exam",
+  "time_budget": "7_days",
+  "preferred_resource_style": ["explanation"],
+  "course_scope": ["tree"]
+}

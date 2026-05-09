@@ -1,0 +1,28 @@
+.page {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--color-canvas);
+}
+
+.sidebar {
+  border-right: 1px solid var(--color-hairline);
+  background: var(--color-surface-soft);
+}
+
+.workspace {
+  min-width: 0;
+  background: var(--color-canvas);
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--color-hairline);
+  }
+}
+

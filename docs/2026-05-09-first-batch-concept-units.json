@@ -1,0 +1,720 @@
+[
+  {
+    "unit_id": "tree-tree-basic-structure-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "tree",
+    "subtopic": "tree-foundation",
+    "concept": "tree-basic-structure",
+    "unit_type": "concept",
+    "title": "树的基本结构",
+    "summary": "介绍树中的节点、边、根节点、叶子节点、父子关系、层次、深度与高度等基础概念。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "basic-repair", "coding-practice"],
+    "resource_affinity": ["explanation", "knowledge-map", "quiz", "learning-path"],
+    "prerequisites": [],
+    "related_concepts": ["binary-tree-basic", "tree-recursion"],
+    "misconceptions": [
+      "把树看成普通链表延长结构，忽略层次关系",
+      "分不清节点深度和树高度"
+    ],
+    "content": {
+      "explanation": "树是一种层次化的数据结构，由节点和连接节点的边组成。树中通常有一个唯一的根节点，除根节点外的每个节点都有且仅有一个父节点。没有子节点的节点称为叶子节点。树特别适合描述具有层级关系的数据。",
+      "key_points": [
+        "根节点是整棵树的起点",
+        "叶子节点没有子节点",
+        "深度描述节点离根有多远，高度描述向下还能走多深"
+      ],
+      "example": "组织架构图、文件目录结构都可以抽象成树。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "struct TreeNode { int val; TreeNode* left; TreeNode* right; };"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "这是后续遍历、递归、二叉搜索树和堆等知识的共同入口。",
+      "when_to_use": "当问题天然存在父子关系、分层关系或递归子结构时。",
+      "diagnostic_signals": [
+        "学生说不清什么是根节点和叶子节点",
+        "学生在画树时会把层次和深度混淆"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["树", "根节点", "叶子节点", "深度", "高度", "父子关系"],
+      "embedding_text": "树 基本结构 根节点 叶子节点 父节点 子节点 深度 高度 层次 层级关系",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程树基础整理",
+      "source_section": "1.1 树的基本概念",
+      "source_ref": "tree-notes-1.1"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.96
+    }
+  },
+  {
+    "unit_id": "tree-preorder-traversal-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "tree",
+    "subtopic": "binary-tree-traversal",
+    "concept": "preorder-traversal",
+    "unit_type": "concept",
+    "title": "二叉树前序遍历",
+    "summary": "说明前序遍历按照根、左、右的顺序访问节点，以及它与 DFS 的关系。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "basic-repair", "coding-practice"],
+    "resource_affinity": ["explanation", "knowledge-map", "code-demo", "quiz"],
+    "prerequisites": ["tree-basic-structure", "tree-recursion"],
+    "related_concepts": ["inorder-traversal", "postorder-traversal", "graph-dfs"],
+    "misconceptions": [
+      "把前序遍历和层序遍历混淆",
+      "记住根左右，但不会写递归顺序"
+    ],
+    "content": {
+      "explanation": "前序遍历会先访问当前节点，再递归访问左子树，最后递归访问右子树，因此访问顺序是根、左、右。这种顺序适合在进入子结构前先处理当前节点信息。",
+      "key_points": [
+        "访问当前节点发生在递归进入子树之前",
+        "递归写法和显式栈写法都属于深度优先思想"
+      ],
+      "example": "对于 A(B, C)，前序遍历结果是 A B C。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "void preorder(TreeNode* root) { if (!root) return; visit(root); preorder(root->left); preorder(root->right); }"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "它是树遍历、递归思维和很多树题代码实现的基础模板。",
+      "when_to_use": "需要在处理子节点前先处理当前节点时。",
+      "diagnostic_signals": [
+        "学生能背顺序但写代码时把 visit 放错位置",
+        "学生无法根据树图写出访问结果"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["前序遍历", "根左右", "preorder", "树遍历", "DFS"],
+      "embedding_text": "前序遍历 根左右 preorder 二叉树 遍历 递归 DFS 显式栈",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程树遍历整理",
+      "source_section": "2.1 前序遍历",
+      "source_ref": "tree-notes-2.1"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.97
+    }
+  },
+  {
+    "unit_id": "tree-level-order-traversal-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "tree",
+    "subtopic": "binary-tree-traversal",
+    "concept": "level-order-traversal",
+    "unit_type": "concept",
+    "title": "二叉树层序遍历",
+    "summary": "说明层序遍历按层访问节点，通常借助队列实现。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "basic-repair", "coding-practice"],
+    "resource_affinity": ["explanation", "knowledge-map", "code-demo", "quiz"],
+    "prerequisites": ["tree-basic-structure"],
+    "related_concepts": ["preorder-traversal", "graph-bfs"],
+    "misconceptions": [
+      "把层序遍历误认为某种 DFS",
+      "不会把队列操作和一层一层访问联系起来"
+    ],
+    "content": {
+      "explanation": "层序遍历会从上到下、从左到右逐层访问二叉树节点。它通常使用队列来维护当前待访问的节点集合，因此本质上和 BFS 的思路非常接近。",
+      "key_points": [
+        "队列保证先进入的上一层节点先被处理",
+        "如果要按层输出，需要记录当前层节点数"
+      ],
+      "example": "对于 A(B, C, D, E)，层序遍历结果按层输出为 A / B C / D E。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "queue<TreeNode*> q; q.push(root); while (!q.empty()) { ... }"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "它连接了树遍历和图遍历，是后续理解 BFS、最短层数和按层处理问题的桥梁。",
+      "when_to_use": "需要按层访问节点、求最浅层结果或做层级统计时。",
+      "diagnostic_signals": [
+        "学生写遍历时仍然下意识用递归 DFS",
+        "学生不会解释为什么要用队列"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["层序遍历", "level order", "队列", "BFS", "逐层访问"],
+      "embedding_text": "层序遍历 level order 二叉树 队列 BFS 逐层访问 按层输出",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程树遍历整理",
+      "source_section": "2.4 层序遍历",
+      "source_ref": "tree-notes-2.4"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.96
+    }
+  },
+  {
+    "unit_id": "tree-tree-recursion-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "tree",
+    "subtopic": "tree-recursion",
+    "concept": "tree-recursion",
+    "unit_type": "concept",
+    "title": "树问题中的递归思维",
+    "summary": "说明为什么树天然适合递归处理，以及递归出口、当前层逻辑和子问题分解如何组织。",
+    "difficulty": "foundation",
+    "goal_tags": ["basic-repair", "coding-practice", "final-exam"],
+    "resource_affinity": ["explanation", "code-demo", "learning-path", "quiz"],
+    "prerequisites": ["tree-basic-structure"],
+    "related_concepts": ["preorder-traversal", "merge-sort-basic"],
+    "misconceptions": [
+      "递归只是背模板，不理解子问题含义",
+      "不会区分递归出口和当前层处理逻辑"
+    ],
+    "content": {
+      "explanation": "树具有天然的自相似结构：一棵树的左子树和右子树本身也是树。因此很多树问题都能拆成处理当前节点，再递归解决左右子树的小问题。",
+      "key_points": [
+        "先明确函数定义代表什么",
+        "再写递归出口",
+        "最后组织当前层逻辑和对子树的调用"
+      ],
+      "example": "求树高可以转化为 1 + max(左子树高度, 右子树高度)。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "int height(TreeNode* root) { if (!root) return 0; return 1 + max(height(root->left), height(root->right)); }"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "很多学生不是不会树，而是不会用递归表达树的结构。",
+      "when_to_use": "当左右子树可以被当作同类子问题独立求解时。",
+      "diagnostic_signals": [
+        "学生能说出思路但写不出递归函数定义",
+        "学生在递归中频繁把局部问题和全局问题混在一起"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["树递归", "递归思维", "子问题", "递归出口", "树高度"],
+      "embedding_text": "树 递归思维 子问题 递归出口 当前层逻辑 左右子树 树高度 遍历",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程递归专题整理",
+      "source_section": "1.2 树的递归结构",
+      "source_ref": "recursion-notes-1.2"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.95
+    }
+  },
+  {
+    "unit_id": "graph-graph-representation-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "graph",
+    "subtopic": "graph-foundation",
+    "concept": "graph-representation",
+    "unit_type": "concept",
+    "title": "图的存储表示",
+    "summary": "介绍邻接矩阵和邻接表两种常见图表示方式，以及它们的适用场景。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "basic-repair", "coding-practice"],
+    "resource_affinity": ["explanation", "knowledge-map", "code-demo", "quiz"],
+    "prerequisites": ["graph-basic-structure"],
+    "related_concepts": ["graph-bfs", "graph-dfs"],
+    "misconceptions": [
+      "不知道同一张图可以有不同存储形式",
+      "把邻接矩阵和邻接表的空间代价混淆"
+    ],
+    "content": {
+      "explanation": "图的存储方式决定了后续遍历和算法实现的便利性。邻接矩阵适合边较多、查询两点是否相连频繁的场景；邻接表更适合稀疏图，遍历某个节点的邻居更高效。",
+      "key_points": [
+        "邻接矩阵空间通常是 O(n^2)",
+        "邻接表更适合稀疏图",
+        "遍历写法会直接受存储结构影响"
+      ],
+      "example": "对于 1->2, 1->3, 2->4，可用二维矩阵或数组+链表/向量表示。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "vector<vector<int>> adj(n); adj[u].push_back(v);"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "很多图算法代码难点其实不在算法思想，而在图结构建得不对。",
+      "when_to_use": "准备写 BFS、DFS、拓扑排序等图算法前。",
+      "diagnostic_signals": [
+        "学生一上来不会选存储方式",
+        "学生写图遍历时先被数据结构卡住"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["图存储", "邻接表", "邻接矩阵", "graph representation"],
+      "embedding_text": "图 存储表示 邻接表 邻接矩阵 稀疏图 稠密图 图遍历 数据结构",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程图基础整理",
+      "source_section": "1.2 图的存储结构",
+      "source_ref": "graph-notes-1.2"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.96
+    }
+  },
+  {
+    "unit_id": "graph-graph-bfs-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "graph",
+    "subtopic": "graph-traversal",
+    "concept": "graph-bfs",
+    "unit_type": "concept",
+    "title": "图的广度优先搜索 BFS",
+    "summary": "说明 BFS 通过队列一层层扩展节点，适合求无权图的最短层数。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "basic-repair", "coding-practice", "interview"],
+    "resource_affinity": ["explanation", "code-demo", "quiz", "learning-path"],
+    "prerequisites": ["graph-representation"],
+    "related_concepts": ["graph-dfs", "level-order-traversal", "shortest-path-intuition"],
+    "misconceptions": [
+      "以为 BFS 只是另一种 DFS 写法",
+      "不会解释为什么队列能保证逐层扩展"
+    ],
+    "content": {
+      "explanation": "BFS 会从起点出发，先访问所有距离起点为 1 的节点，再访问距离为 2 的节点，依次向外扩展。它的核心数据结构是队列，因为先发现的节点要先被展开。",
+      "key_points": [
+        "BFS 的核心是按层推进",
+        "在无权图中，第一次到达某节点往往就是最短层数",
+        "visited 标记时机通常在入队时更稳"
+      ],
+      "example": "从节点 1 出发，BFS 会先访问 1 的所有邻居，再访问邻居的邻居。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "queue<int> q; q.push(start); visited[start] = true; while (!q.empty()) { ... }"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "BFS 是图论和很多搜索题的基础模板，也是理解层数、最短步数问题的关键。",
+      "when_to_use": "无权最短路、逐层扩展、最少步数等场景。",
+      "diagnostic_signals": [
+        "学生写 BFS 时忘记使用队列",
+        "学生能过样例但无法解释层次结构"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["BFS", "广度优先搜索", "队列", "逐层扩展", "无权最短路"],
+      "embedding_text": "BFS 广度优先搜索 队列 图遍历 逐层扩展 无权最短路 层数 visited",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程图遍历整理",
+      "source_section": "2.1 BFS",
+      "source_ref": "graph-notes-2.1"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.97
+    }
+  },
+  {
+    "unit_id": "graph-graph-dfs-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "graph",
+    "subtopic": "graph-traversal",
+    "concept": "graph-dfs",
+    "unit_type": "concept",
+    "title": "图的深度优先搜索 DFS",
+    "summary": "说明 DFS 会沿着一条路径尽量深入，再回溯探索其他分支。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "basic-repair", "coding-practice", "interview"],
+    "resource_affinity": ["explanation", "code-demo", "quiz", "learning-path"],
+    "prerequisites": ["graph-representation"],
+    "related_concepts": ["graph-bfs", "tree-recursion"],
+    "misconceptions": [
+      "把 DFS 的访问顺序想成固定唯一的",
+      "不会解释递归栈和显式栈之间的对应关系"
+    ],
+    "content": {
+      "explanation": "DFS 会从当前节点出发，优先沿着一条尚未访问的边不断深入，直到无法继续，再回溯到上一个分叉点继续搜索。因此它天然适合用递归或显式栈实现。",
+      "key_points": [
+        "DFS 强调先深入再回退",
+        "递归写法本质上使用了调用栈",
+        "访问顺序会受邻接表顺序影响"
+      ],
+      "example": "从节点 1 出发，DFS 可能先走 1->2->4，再回退去访问 3。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "void dfs(int u) { visited[u] = true; for (int v : adj[u]) if (!visited[v]) dfs(v); }"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "DFS 是连通性、回溯、拓扑思想和很多图题写法的基础模板。",
+      "when_to_use": "需要枚举路径、做连通块搜索或递归深入分析时。",
+      "diagnostic_signals": [
+        "学生知道要递归，但不会处理 visited",
+        "学生把 BFS 的思路误套进 DFS"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["DFS", "深度优先搜索", "递归", "回溯", "栈", "图遍历"],
+      "embedding_text": "DFS 深度优先搜索 递归 回溯 栈 图遍历 连通性 visited",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程图遍历整理",
+      "source_section": "2.2 DFS",
+      "source_ref": "graph-notes-2.2"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.97
+    }
+  },
+  {
+    "unit_id": "graph-bfs-vs-dfs-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "graph",
+    "subtopic": "graph-traversal",
+    "concept": "bfs-vs-dfs",
+    "unit_type": "concept",
+    "title": "BFS 与 DFS 的核心区别",
+    "summary": "对比 BFS 和 DFS 在访问顺序、使用数据结构、典型应用场景上的差异。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "basic-repair", "interview"],
+    "resource_affinity": ["explanation", "knowledge-map", "quiz", "learning-path"],
+    "prerequisites": ["graph-bfs", "graph-dfs"],
+    "related_concepts": ["level-order-traversal", "graph-visited-control"],
+    "misconceptions": [
+      "只看到代码长相不同，看不到搜索策略不同",
+      "不知道什么时候该优先选 BFS 或 DFS"
+    ],
+    "content": {
+      "explanation": "BFS 和 DFS 都是图遍历方法，但 BFS 按层扩展、强调最先到达较近节点；DFS 则优先沿单一路径深入、强调搜索和回溯。二者的差异本质上来自不同的数据结构和不同的探索节奏。",
+      "key_points": [
+        "BFS 通常用队列，DFS 通常用递归或栈",
+        "BFS 更适合无权最短路，DFS 更适合深层搜索和回溯",
+        "二者都依赖 visited 避免重复访问"
+      ],
+      "example": "在迷宫最少步数问题中常优先用 BFS，在枚举所有可能路径时常优先用 DFS。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "BFS uses queue; DFS uses recursion/stack."
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "很多学生真正卡住的不是不会写模板，而是不知道该选哪种搜索方式。",
+      "when_to_use": "遇到图搜索题、树遍历题、迷宫题、状态图问题时做方法判断。",
+      "diagnostic_signals": [
+        "学生看到图题就机械套某个模板",
+        "学生无法解释 BFS 和 DFS 的适用边界"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["BFS vs DFS", "广搜深搜区别", "队列", "递归", "最短路", "回溯"],
+      "embedding_text": "BFS DFS 区别 广搜 深搜 队列 栈 递归 最短路 回溯 图遍历",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程图遍历比较整理",
+      "source_section": "2.3 BFS 与 DFS 对比",
+      "source_ref": "graph-notes-2.3"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.96
+    }
+  },
+  {
+    "unit_id": "sorting-sorting-complexity-view-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "sorting",
+    "subtopic": "sorting-foundation",
+    "concept": "sorting-complexity-view",
+    "unit_type": "concept",
+    "title": "排序算法的比较视角",
+    "summary": "说明比较排序时常用的几个维度：时间复杂度、空间复杂度、稳定性和适用场景。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "basic-repair", "interview"],
+    "resource_affinity": ["explanation", "knowledge-map", "learning-path", "quiz"],
+    "prerequisites": [],
+    "related_concepts": ["sorting-stability", "sorting-algorithm-compare"],
+    "misconceptions": [
+      "认为所有排序只比时间复杂度就够了",
+      "不知道稳定性在实际问题中的意义"
+    ],
+    "content": {
+      "explanation": "学习排序算法时，不应只背一个时间复杂度，而要从多个维度理解：平均和最坏时间复杂度、额外空间需求、排序是否稳定，以及它更适合什么输入特征和使用场景。",
+      "key_points": [
+        "复杂度是比较效率的基础",
+        "稳定性会影响包含主次关键字的数据排序结果",
+        "不同问题场景适合不同排序方法"
+      ],
+      "example": "归并排序常被称为稳定但需要额外空间，快速排序常很快但不稳定。",
+      "code_reference": {
+        "language": "text",
+        "snippet": "时间复杂度 / 空间复杂度 / 稳定性 / 场景"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "学生后续做排序比较题和算法选择题时，靠的不是单个模板，而是评价框架。",
+      "when_to_use": "准备比较多个排序、选择题解方案或解释算法 tradeoff 时。",
+      "diagnostic_signals": [
+        "学生一提排序只会说 O(n log n)",
+        "学生不知道为什么稳定性值得单独讨论"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["排序比较", "时间复杂度", "空间复杂度", "稳定性", "排序视角"],
+      "embedding_text": "排序算法 比较视角 时间复杂度 空间复杂度 稳定性 适用场景 排序选择",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程排序总览整理",
+      "source_section": "1.1 排序评价维度",
+      "source_ref": "sorting-notes-1.1"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.96
+    }
+  },
+  {
+    "unit_id": "sorting-merge-sort-basic-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "sorting",
+    "subtopic": "comparison-sorting",
+    "concept": "merge-sort-basic",
+    "unit_type": "concept",
+    "title": "归并排序基础",
+    "summary": "说明归并排序如何通过分治把大问题拆小，再合并两个有序段。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "coding-practice", "interview"],
+    "resource_affinity": ["explanation", "code-demo", "quiz", "learning-path"],
+    "prerequisites": ["sorting-complexity-view"],
+    "related_concepts": ["tree-recursion", "quick-sort-basic", "sorting-stability"],
+    "misconceptions": [
+      "只记得 O(n log n)，不理解分治过程",
+      "以为 merge 阶段只是简单拼接两个数组"
+    ],
+    "content": {
+      "explanation": "归并排序采用分治思想：先把数组不断拆成更小的部分，直到每段天然有序，再把两个有序段按顺序合并，最终得到整体有序数组。",
+      "key_points": [
+        "拆分和合并是两个清楚阶段",
+        "merge 的核心是比较两个有序段的当前元素",
+        "归并排序稳定，但通常需要额外辅助空间"
+      ],
+      "example": "对 [5,2,4,1] 可拆成 [5,2] 和 [4,1]，分别排序后再归并。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "void mergeSort(vector<int>& a, int l, int r) { ... }"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "它是学生理解分治思想和稳定排序的重要入口。",
+      "when_to_use": "需要稳定排序，或希望理解递归拆分与合并模式时。",
+      "diagnostic_signals": [
+        "学生会写递归框架但不会写 merge",
+        "学生不知道为什么归并需要额外空间"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["归并排序", "merge sort", "分治", "合并有序段", "稳定排序"],
+      "embedding_text": "归并排序 merge sort 分治 合并有序段 稳定排序 O nlogn 额外空间",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程排序专题整理",
+      "source_section": "2.1 归并排序",
+      "source_ref": "sorting-notes-2.1"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.97
+    }
+  },
+  {
+    "unit_id": "sorting-quick-sort-partition-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "sorting",
+    "subtopic": "comparison-sorting",
+    "concept": "quick-sort-partition",
+    "unit_type": "concept",
+    "title": "快速排序中的 partition 思想",
+    "summary": "说明 partition 如何围绕基准值把序列分成左右两部分，是快速排序最关键的步骤。",
+    "difficulty": "intermediate",
+    "goal_tags": ["coding-practice", "interview", "final-exam"],
+    "resource_affinity": ["explanation", "code-demo", "quiz", "learning-path"],
+    "prerequisites": ["sorting-complexity-view"],
+    "related_concepts": ["quick-sort-basic", "sorting-algorithm-compare"],
+    "misconceptions": [
+      "以为 partition 后左右两段已经完全有序",
+      "不会理解指针为什么这样移动"
+    ],
+    "content": {
+      "explanation": "partition 会先选择一个基准值，然后通过左右指针扫描或单指针划分，把小于基准的元素放到一侧，大于基准的元素放到另一侧。它不保证两侧各自完全有序，但会保证基准值位置相对确定。",
+      "key_points": [
+        "partition 的目标是划分，不是完成排序",
+        "边界和指针移动规则比模板名字更重要",
+        "partition 的质量会直接影响快排性能"
+      ],
+      "example": "对 [4,1,6,3,5] 选 4 为基准，可划分成左边小于 4，右边大于 4。",
+      "code_reference": {
+        "language": "cpp",
+        "snippet": "int partition(vector<int>& a, int l, int r) { ... }"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "很多学生不是不会快排，而是卡在 partition 的指针和边界处理上。",
+      "when_to_use": "写快速排序代码，或需要理解分区类算法时。",
+      "diagnostic_signals": [
+        "学生总把 partition 写成死循环",
+        "学生无法解释基准值最终为什么落在某个位置"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["partition", "快速排序", "基准值", "双指针", "划分"],
+      "embedding_text": "快速排序 partition 基准值 双指针 划分 边界处理 快排 代码实现",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["intermediate", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程排序专题整理",
+      "source_section": "2.2 快速排序 partition",
+      "source_ref": "sorting-notes-2.2"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.97
+    }
+  },
+  {
+    "unit_id": "sorting-sorting-algorithm-compare-concept-v1",
+    "version": "2026-05-09.1",
+    "topic": "sorting",
+    "subtopic": "sorting-foundation",
+    "concept": "sorting-algorithm-compare",
+    "unit_type": "concept",
+    "title": "常见排序算法比较",
+    "summary": "从复杂度、稳定性、实现难度和适用场景角度横向比较常见排序算法。",
+    "difficulty": "foundation",
+    "goal_tags": ["final-exam", "basic-repair", "interview"],
+    "resource_affinity": ["explanation", "knowledge-map", "quiz", "learning-path"],
+    "prerequisites": ["sorting-complexity-view", "merge-sort-basic"],
+    "related_concepts": ["quick-sort-partition", "sorting-stability", "insertion-sort-basic"],
+    "misconceptions": [
+      "认为 O(n log n) 的排序就一定在任何场景都更好",
+      "只会背表格，不知道为什么这样比较"
+    ],
+    "content": {
+      "explanation": "排序算法比较不是单纯背一张表，而是理解不同算法在时间复杂度、空间占用、稳定性、实现复杂度和输入特征上的 tradeoff。只有这样，学生才能在题目和场景中做出选择。",
+      "key_points": [
+        "比较时至少看复杂度、稳定性、空间和场景",
+        "插入排序在近乎有序数据上可能表现很好",
+        "快排、归并、堆排各有自己的适用边界"
+      ],
+      "example": "面试中如果需要稳定排序，归并排序通常比快速排序更容易解释理由。",
+      "code_reference": {
+        "language": "text",
+        "snippet": "Bubble / Insertion / Merge / Quick / Heap comparison matrix"
+      }
+    },
+    "pedagogy": {
+      "why_it_matters": "这是把零散排序知识整合成学习骨架的关键单元。",
+      "when_to_use": "做排序总结、复习、题型选择或算法对比时。",
+      "diagnostic_signals": [
+        "学生一比较排序就只会说快排最快",
+        "学生无法把稳定性和业务需求联系起来"
+      ]
+    },
+    "retrieval": {
+      "keywords": ["排序算法比较", "稳定性", "复杂度比较", "快排归并", "排序选择"],
+      "embedding_text": "排序算法比较 稳定性 时间复杂度 空间复杂度 快速排序 归并排序 插入排序 场景选择",
+      "filters": {
+        "course": "data-structures",
+        "language": ["cpp", "python"],
+        "phase": ["foundation", "repair"]
+      }
+    },
+    "source": {
+      "source_type": "course-note",
+      "source_title": "数据结构课程排序总览整理",
+      "source_section": "3.1 排序算法横向比较",
+      "source_ref": "sorting-notes-3.1"
+    },
+    "quality": {
+      "review_status": "approved",
+      "reviewed_by": "human",
+      "fact_confidence": 0.96
+    }
+  }
+]

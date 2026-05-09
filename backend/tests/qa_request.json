@@ -1,0 +1,7 @@
+﻿{
+  "user_input": "我数据结构里树和图很弱，准备期末，想补基础再刷题。",
+  "goal_type": "final-exam",
+  "time_budget": "7_days",
+  "preferred_resource_style": ["explanation", "quiz", "code-demo"],
+  "course_scope": ["tree", "graph", "sorting"]
+}

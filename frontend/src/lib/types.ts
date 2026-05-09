@@ -1,0 +1,112 @@
+export type RunStatus =
+  | "pending"
+  | "streaming"
+  | "completed"
+  | "partial_completed"
+  | "failed"
+  | "cancelling"
+  | "cancelled";
+
+export type CardStatus = "pending" | "streaming" | "ready" | "partial" | "failed";
+
+export type CardType =
+  | "concept_explainer"
+  | "knowledge_map"
+  | "practice_set"
+  | "code_demo"
+  | "learning_path";
+
+export interface Citation {
+  unit_id: string;
+  version: string;
+  label: string;
+  reason: string;
+}
+
+export interface CardAction {
+  action_id: string;
+  label: string;
+  kind: string;
+}
+
+export interface ResourceCard {
+  card_id: string;
+  run_id: string;
+  stage_id: string;
+  card_type: CardType;
+  title: string;
+  subtitle?: string | null;
+  status: CardStatus;
+  priority: string;
+  default_expanded: boolean;
+  retryable: boolean;
+  error: {
+    code: string;
+    message: string;
+    recover_hint?: string;
+  } | null;
+  summary_tags: string[];
+  citations: Citation[];
+  source_snapshot_ids: string[];
+  actions: CardAction[];
+  body: Record<string, unknown>;
+}
+
+export interface LearningPathStage {
+  stage_id: string;
+  label: string;
+  status: string;
+  goal: string;
+}
+
+export interface LearningPath {
+  path_title: string;
+  estimated_total_time: string;
+  current_stage_index: number;
+  stages: LearningPathStage[];
+}
+
+export interface RunSnapshot {
+  run_id: string;
+  status: RunStatus;
+  current_stage: string;
+  created_at: string;
+  updated_at: string;
+  idempotency_key?: string | null;
+  learner_profile?: Record<string, unknown>;
+  retrieval_snapshot_summary?: {
+    snapshot_id: string;
+    knowledge_version: string;
+    unit_count: number;
+  } | null;
+  learning_path?: LearningPath;
+  cards_by_stage?: Record<string, ResourceCard[]>;
+  sidebar_summary?: {
+    input_summary?: string;
+    latest_key_events?: string[];
+  };
+  cancel_state?: string;
+}
+
+export interface CreateRunPayload {
+  user_input: string;
+  goal_type: string;
+  time_budget: string;
+  preferred_resource_style: string[];
+  course_scope: string[];
+}
+
+export interface CreateRunResponse {
+  run_id: string;
+  status: RunStatus;
+  current_stage: string;
+  stream_url: string;
+  poll_url: string;
+  created_at: string;
+}
+
+export interface SseMessage {
+  event: string;
+  data: Record<string, unknown>;
+}
+
