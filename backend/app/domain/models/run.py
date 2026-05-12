@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from .retrieval_snapshot import RetrievalSnapshot
 from .resource_card import ResourceCard
 
 
@@ -25,7 +26,7 @@ class Run:
     status: RunStatus | str = "pending"
     current_stage: str = "run_created"
     learner_profile: dict[str, Any] = field(default_factory=dict)
-    retrieval_snapshot_summary: dict[str, Any] | None = None
+    retrieval_snapshot_summary: RetrievalSnapshot | dict[str, Any] | None = None
     learning_path: dict[str, Any] = field(default_factory=dict)
     cards_by_stage: dict[str, list[ResourceCard]] = field(default_factory=dict)
     sidebar_summary: dict[str, Any] = field(default_factory=dict)
@@ -66,7 +67,7 @@ class Run:
             status=data.get("status", "pending"),
             current_stage=data.get("current_stage", "run_created"),
             learner_profile=deepcopy(data.get("learner_profile", {})),
-            retrieval_snapshot_summary=deepcopy(data.get("retrieval_snapshot_summary")),
+            retrieval_snapshot_summary=cls._coerce_retrieval_snapshot(data.get("retrieval_snapshot_summary")),
             learning_path=deepcopy(data.get("learning_path", {})),
             cards_by_stage=cards_by_stage,
             sidebar_summary=deepcopy(data.get("sidebar_summary", {})),
@@ -83,7 +84,7 @@ class Run:
             "status": self.status,
             "current_stage": self.current_stage,
             "learner_profile": deepcopy(self.learner_profile),
-            "retrieval_snapshot_summary": deepcopy(self.retrieval_snapshot_summary),
+            "retrieval_snapshot_summary": self._serialize_retrieval_snapshot(self.retrieval_snapshot_summary),
             "learning_path": deepcopy(self.learning_path),
             "cards_by_stage": {
                 stage_id: [card.to_dict() for card in cards]
@@ -95,3 +96,23 @@ class Run:
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
+
+    @staticmethod
+    def _coerce_retrieval_snapshot(
+        snapshot: RetrievalSnapshot | dict[str, Any] | None,
+    ) -> RetrievalSnapshot | dict[str, Any] | None:
+        if snapshot is None:
+            return None
+        if isinstance(snapshot, RetrievalSnapshot):
+            return RetrievalSnapshot.from_mapping(snapshot.to_dict())
+        return RetrievalSnapshot.from_mapping(deepcopy(snapshot))
+
+    @staticmethod
+    def _serialize_retrieval_snapshot(
+        snapshot: RetrievalSnapshot | dict[str, Any] | None,
+    ) -> dict[str, Any] | None:
+        if snapshot is None:
+            return None
+        if isinstance(snapshot, RetrievalSnapshot):
+            return snapshot.to_dict()
+        return deepcopy(snapshot)

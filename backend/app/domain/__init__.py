@@ -1,3 +1,3 @@
-from .models import ResourceCard, Run, RunEvent
+from .models import ResourceCard, RetrievalSnapshot, Run, RunEvent
 
-__all__ = ["Run", "RunEvent", "ResourceCard"]
+__all__ = ["Run", "RunEvent", "ResourceCard", "RetrievalSnapshot"]

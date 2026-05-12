@@ -11,9 +11,10 @@ UTC = timezone.utc
 
 
 class DemoRunOrchestrator:
-    def __init__(self, run_repository, event_repository) -> None:
+    def __init__(self, run_repository, event_repository, *, retrieval_client=None) -> None:
         self._run_repository = run_repository
         self._event_repository = event_repository
+        self._retrieval_client = retrieval_client
 
     async def advance_run(self, run_id: str) -> None:
         run = self._get_active_run(run_id)
@@ -59,23 +60,31 @@ class DemoRunOrchestrator:
         if run is None:
             return
         now = datetime.now(UTC).isoformat()
-        run.retrieval_snapshot_summary = {
-            "snapshot_id": f"snapshot_{uuid4().hex[:10]}",
-            "knowledge_version": "2026-05-09.1",
-            "unit_count": 12,
-        }
+        if self._retrieval_client is not None:
+            run.retrieval_snapshot_summary = self._retrieval_client.freeze_snapshot(
+                weak_topics=list(run.learner_profile.get("weak_topics", [])),
+                preferred_resource_style=list(run.learner_profile.get("preferred_resource_style", [])),
+            )
+        else:
+            run.retrieval_snapshot_summary = {
+                "snapshot_id": f"snapshot_{uuid4().hex[:10]}",
+                "knowledge_version": "2026-05-09.1",
+                "unit_count": 12,
+                "unit_ids": [],
+            }
         run.updated_at = now
         run.append_sidebar_event("Knowledge snapshot frozen")
         self._run_repository.save(run)
+        snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         self._append_event(
             run_id,
             "snapshot_frozen",
             "retrieval_stage",
             {
                 "message": "Snapshot locked for this learning run.",
-                "snapshot_id": run.retrieval_snapshot_summary["snapshot_id"],
-                "knowledge_version": run.retrieval_snapshot_summary["knowledge_version"],
-                "unit_count": run.retrieval_snapshot_summary["unit_count"],
+                "snapshot_id": snapshot_summary["snapshot_id"],
+                "knowledge_version": snapshot_summary["knowledge_version"],
+                "unit_count": snapshot_summary["unit_count"],
             },
             now,
         )
@@ -123,7 +132,11 @@ class DemoRunOrchestrator:
         if run is None:
             return
 
-        cards = self._build_initial_cards(run_id, stage_id, run.retrieval_snapshot_summary or {})
+        cards = self._build_initial_cards(
+            run_id,
+            stage_id,
+            self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary),
+        )
         run.set_cards_for_stage(stage_id, cards)
         run.updated_at = now
         self._run_repository.save(run)
@@ -271,6 +284,52 @@ class DemoRunOrchestrator:
 
     def _build_initial_cards(self, run_id: str, stage_id: str, retrieval_snapshot_summary: dict) -> list[ResourceCard]:
         snapshot_id = retrieval_snapshot_summary.get("snapshot_id", "")
+        learning_path_card = ResourceCard(
+            card_id=f"card_{uuid4().hex[:10]}",
+            run_id=run_id,
+            stage_id=stage_id,
+            card_type="learning_path",
+            title="Your current study path",
+            subtitle="This path explains what to learn first and why the order matters.",
+            status="ready",
+            priority="structural",
+            default_expanded=False,
+            retryable=False,
+            summary_tags=["path", "sequence", "study-plan"],
+            citations=[
+                {
+                    "unit_id": "graph-bfs-vs-dfs-concept-v1",
+                    "version": "2026-05-09.1",
+                    "label": "BFS vs DFS core differences",
+                    "reason": "Used to justify the first-stage focus on concept separation.",
+                }
+            ],
+            source_snapshot_ids=[snapshot_id],
+            actions=[],
+            body={
+                "body_type": "learning_path_body",
+                "path_title": "Clarify traversal vs search, then reinforce with practice and code",
+                "estimated_total_time": "18 minutes",
+                "current_stage_index": 1,
+                "stages": [
+                    {
+                        "stage_id": stage_id,
+                        "label": "Clarify core distinctions",
+                        "status": "current",
+                        "goal": "Separate traversal mechanics from search strategy.",
+                    },
+                    {
+                        "stage_id": "stage_2_practice",
+                        "label": "Practice and validate",
+                        "status": "upcoming",
+                        "goal": "Use short exercises to confirm the concepts are stable.",
+                    },
+                ],
+                "first_action": "Read the explanation card, then inspect the concept map before attempting the exercises.",
+                "why_this_order": "Your current gap is conceptual confusion first, not coding mechanics first.",
+            },
+        )
+
         explainer_card = ResourceCard(
             card_id=f"card_{uuid4().hex[:10]}",
             run_id=run_id,
@@ -326,6 +385,57 @@ class DemoRunOrchestrator:
                     "answer": "Because it expands layer by layer and usually relies on a queue rather than committing to one deep path first.",
                 },
                 "next_bridge": "Next we connect the concepts to practice so the distinction sticks under pressure.",
+            },
+        )
+
+        knowledge_map_card = ResourceCard(
+            card_id=f"card_{uuid4().hex[:10]}",
+            run_id=run_id,
+            stage_id=stage_id,
+            card_type="knowledge_map",
+            title="Map the relationship between traversal and search",
+            subtitle="Use this concept graph to keep level expansion and deep exploration separate.",
+            status="ready",
+            priority="secondary",
+            default_expanded=False,
+            retryable=True,
+            summary_tags=["map", "BFS", "DFS", "traversal"],
+            citations=[
+                {
+                    "unit_id": "graph-bfs-vs-dfs-concept-v1",
+                    "version": "2026-05-09.1",
+                    "label": "BFS vs DFS core differences",
+                    "reason": "Used to structure the graph relationships and focus nodes.",
+                }
+            ],
+            source_snapshot_ids=[snapshot_id],
+            actions=[
+                {
+                    "action_id": "regenerate-card",
+                    "label": "Refresh this concept map",
+                    "kind": "regenerate_card",
+                }
+            ],
+            body={
+                "body_type": "knowledge_map_body",
+                "map_title": "Traversal and search relationship map",
+                "map_mode": "concept_graph",
+                "nodes": [
+                    {"id": "bfs", "label": "BFS", "kind": "method"},
+                    {"id": "dfs", "label": "DFS", "kind": "method"},
+                    {"id": "level_order", "label": "Level-order traversal", "kind": "concept"},
+                    {"id": "preorder", "label": "Preorder traversal", "kind": "concept"},
+                    {"id": "queue", "label": "Queue", "kind": "structure"},
+                    {"id": "stack", "label": "Stack / recursion", "kind": "structure"},
+                ],
+                "edges": [
+                    {"from": "level_order", "to": "bfs", "label": "resembles"},
+                    {"from": "preorder", "to": "dfs", "label": "resembles"},
+                    {"from": "bfs", "to": "queue", "label": "uses"},
+                    {"from": "dfs", "to": "stack", "label": "uses"},
+                ],
+                "focus_nodes": ["bfs", "dfs", "level_order", "preorder"],
+                "reading_hint": "Focus on the difference between layer expansion and path-first exploration.",
             },
         )
 
@@ -388,7 +498,62 @@ class DemoRunOrchestrator:
             },
         )
 
-        return [explainer_card, practice_card]
+        code_demo_card = ResourceCard(
+            card_id=f"card_{uuid4().hex[:10]}",
+            run_id=run_id,
+            stage_id=stage_id,
+            card_type="code_demo",
+            title="Anchor the distinction in code",
+            subtitle="A minimal code example shows why visit position and data structure both matter.",
+            status="ready",
+            priority="implementation",
+            default_expanded=False,
+            retryable=True,
+            summary_tags=["code", "cpp", "preorder", "queue"],
+            citations=[
+                {
+                    "unit_id": "tree-preorder-traversal-concept-v1",
+                    "version": "2026-05-09.1",
+                    "label": "Preorder traversal",
+                    "reason": "Used to explain where the visit step belongs.",
+                }
+            ],
+            source_snapshot_ids=[snapshot_id],
+            actions=[
+                {
+                    "action_id": "regenerate-card",
+                    "label": "Refresh this code demo",
+                    "kind": "regenerate_card",
+                }
+            ],
+            body={
+                "body_type": "code_demo_body",
+                "language": "cpp",
+                "scenario": "Use the smallest recursive template to demonstrate preorder traversal.",
+                "snippet": "void preorder(TreeNode* root) {\n  if (!root) return;\n  visit(root);\n  preorder(root->left);\n  preorder(root->right);\n}",
+                "line_notes": [
+                    {
+                        "line_ref": "visit(root);",
+                        "note": "This line makes the traversal preorder rather than inorder or postorder.",
+                    }
+                ],
+                "implementation_focus": [
+                    "base case first",
+                    "visit before recursive descent",
+                    "left and right subtree order",
+                ],
+                "common_bug": "Placing visit between the recursive calls turns the pattern into inorder traversal.",
+                "next_bridge": "After reading this code, return to the practice card and explain the order in plain language.",
+            },
+        )
+
+        return [
+            learning_path_card,
+            explainer_card,
+            knowledge_map_card,
+            practice_card,
+            code_demo_card,
+        ]
 
     def _build_regenerated_card(
         self,
@@ -516,3 +681,11 @@ class DemoRunOrchestrator:
         if run.cancel_state == "cancelled":
             return None
         return run
+
+    @staticmethod
+    def _snapshot_summary_to_mapping(snapshot_summary):
+        if snapshot_summary is None:
+            return {}
+        if hasattr(snapshot_summary, "to_dict"):
+            return snapshot_summary.to_dict()
+        return dict(snapshot_summary)

@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 
+import { CodeDemoCard } from "@/src/components/cards/CodeDemoCard";
+import { ConceptExplainerCard } from "@/src/components/cards/ConceptExplainerCard";
+import { KnowledgeMapCard } from "@/src/components/cards/KnowledgeMapCard";
+import { LearningPathCard } from "@/src/components/cards/LearningPathCard";
+import { PracticeSetCard } from "@/src/components/cards/PracticeSetCard";
 import type {
   CardAction,
   CardActionHandler,
@@ -39,10 +44,9 @@ export function LearningWorkspace({
   const [actionStates, setActionStates] = useState<Record<string, CardActionState>>({});
 
   const path = run?.learning_path;
-  const primaryCard = currentStageCards.find((card) => card.card_type === "concept_explainer");
-  const actionCard = currentStageCards.find((card) => card.card_type === "practice_set");
   const currentStageLabel =
     path?.stages?.find((stage) => stage.stage_id === run?.current_stage)?.label ?? run?.current_stage ?? "Not started";
+  const stageCards = currentStageCards;
 
   async function handleCardAction(card: ResourceCard, action: CardAction, retryOf?: string) {
     if (!run) {
@@ -95,6 +99,23 @@ export function LearningWorkspace({
           retryOf,
         },
       }));
+    }
+  }
+
+  function renderStageCard(card: ResourceCard) {
+    switch (card.card_type) {
+      case "learning_path":
+        return <LearningPathCard card={card} key={card.card_id} />;
+      case "concept_explainer":
+        return <ConceptExplainerCard card={card} key={card.card_id} />;
+      case "knowledge_map":
+        return <KnowledgeMapCard card={card} key={card.card_id} />;
+      case "practice_set":
+        return <PracticeSetCard card={card} key={card.card_id} />;
+      case "code_demo":
+        return <CodeDemoCard card={card} key={card.card_id} />;
+      default:
+        return null;
     }
   }
 
@@ -226,109 +247,24 @@ export function LearningWorkspace({
       <section className={styles.stageSection}>
         <div className={styles.stageHeader}>
           <h3 className={styles.sectionTitle}>Stage focus</h3>
-          <p className={styles.stageHint}>We keep the current explanation card and action card expanded first, while supporting details stay lightweight.</p>
+          <p className={styles.stageHint}>The current stage now renders the full learning package instead of only two featured cards.</p>
         </div>
 
-        {primaryCard ? (
-          <article className={styles.primaryCard}>
-            <div className={styles.cardHeader}>
-              <div>
-                <p className={styles.cardEyebrow}>{primaryCard.card_type}</p>
-                <h4 className={styles.cardTitle}>{primaryCard.title}</h4>
-                {primaryCard.subtitle ? <p className={styles.cardSubtitle}>{primaryCard.subtitle}</p> : null}
+        {stageCards.length ? (
+          <div className={styles.cardStack}>
+            {stageCards.map((card) => (
+              <div className={styles.cardWithActions} key={card.card_id}>
+                {renderStageCard(card)}
+                {renderActionShell(card)}
               </div>
-              <span className={styles.badge}>{primaryCard.status}</span>
-            </div>
-
-            <div className={styles.tagRow}>
-              {primaryCard.summary_tags.map((tag) => (
-                <span className={styles.tag} key={tag}>
-                  {tag}
-                </span>
-              ))}
-            </div>
-
-            <div className={styles.cardBody}>
-              {"diagnosis" in primaryCard.body ? (
-                <div className={styles.textBlock}>
-                  <p className={styles.lead}>
-                    {(primaryCard.body.diagnosis as { weak_point_summary?: string }).weak_point_summary}
-                  </p>
-                  <p className={styles.paragraph}>
-                    {(primaryCard.body.diagnosis as { why_this_happens?: string }).why_this_happens}
-                  </p>
-                </div>
-              ) : (
-                <pre className={styles.bodyPreview}>{JSON.stringify(primaryCard.body, null, 2)}</pre>
-              )}
-            </div>
-
-            <div className={styles.citationBox}>
-              <strong>Evidence summary</strong>
-              <ul>
-                {primaryCard.citations.map((citation) => (
-                  <li key={citation.unit_id}>
-                    {citation.label}: {citation.reason}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {renderActionShell(primaryCard)}
-          </article>
+            ))}
+          </div>
         ) : (
           <section className={styles.emptyState}>
-            <h4>Waiting for the first explanation card</h4>
-            <p>Once the backend finishes the minimal package generation, the first teaching card will land here.</p>
+            <h4>Waiting for stage cards</h4>
+            <p>Once the backend finishes the stage package generation, the full set of stage cards will land here.</p>
           </section>
         )}
-
-        {actionCard ? (
-          <article className={styles.actionCard}>
-            <div className={styles.cardHeader}>
-              <div>
-                <p className={styles.cardEyebrow}>{actionCard.card_type}</p>
-                <h4 className={styles.cardTitle}>{actionCard.title}</h4>
-                {actionCard.subtitle ? <p className={styles.cardSubtitle}>{actionCard.subtitle}</p> : null}
-              </div>
-              <span className={styles.badge}>{actionCard.status}</span>
-            </div>
-            <div className={styles.tagRow}>
-              {actionCard.summary_tags.map((tag) => (
-                <span className={styles.tag} key={tag}>
-                  {tag}
-                </span>
-              ))}
-            </div>
-            <div className={styles.cardBody}>
-              {"questions" in actionCard.body ? (
-                <div className={styles.questionList}>
-                  {((actionCard.body.questions as Array<{ prompt?: string; hint?: string }>) ?? []).map((question, index) => (
-                    <div className={styles.questionItem} key={`${actionCard.card_id}-${index}`}>
-                      <strong>Question {index + 1}</strong>
-                      <p className={styles.paragraph}>{question.prompt}</p>
-                      {question.hint ? <p className={styles.hint}>Hint: {question.hint}</p> : null}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <pre className={styles.bodyPreview}>{JSON.stringify(actionCard.body, null, 2)}</pre>
-              )}
-            </div>
-            <div className={styles.citationBox}>
-              <strong>Evidence summary</strong>
-              <ul>
-                {actionCard.citations.map((citation) => (
-                  <li key={citation.unit_id}>
-                    {citation.label}: {citation.reason}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {renderActionShell(actionCard)}
-          </article>
-        ) : null}
       </section>
     </div>
   );

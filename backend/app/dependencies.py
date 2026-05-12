@@ -7,6 +7,7 @@ from typing import Any
 
 from app.application.create_run_service import CreateRunService
 from app.application.get_run_snapshot_service import GetRunSnapshotService
+from app.integrations.retrieval_client import RetrievalClient
 from app.orchestration.demo_orchestrator import DemoRunOrchestrator
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
 from app.streaming.sse_publisher import SsePublisher
@@ -282,7 +283,12 @@ class DependencyContainer:
         self.run_repository = InMemoryRunRepository()
         self.event_repository = InMemoryEventRepository()
         self.sse_publisher = SsePublisher()
-        self.orchestrator = DemoRunOrchestrator(self.run_repository, self.event_repository)
+        self.retrieval_client = RetrievalClient()
+        self.orchestrator = DemoRunOrchestrator(
+            self.run_repository,
+            self.event_repository,
+            retrieval_client=self.retrieval_client,
+        )
 
     def create_run_service(self) -> CreateRunService:
         return CreateRunService(self.run_repository, self.event_repository)
