@@ -13,6 +13,9 @@ CardType = Literal[
     "practice_set",
     "code_demo",
     "learning_path",
+    "extension_reading",
+    "project_brief",
+    "media_asset",
 ]
 
 

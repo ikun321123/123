@@ -88,6 +88,8 @@ class TestOrchestratorRetrievalSnapshot(unittest.TestCase):
             path_events[0]["payload"]["learning_path"]["path_title"],
             run["learning_path"]["path_title"],
         )
+        self.assertIn("tree", run["learning_path"]["path_title"].lower())
+        self.assertIn("graph", run["learning_path"]["path_title"].lower())
 
 
 if __name__ == "__main__":

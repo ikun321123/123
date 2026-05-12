@@ -11,10 +11,20 @@ UTC = timezone.utc
 
 
 class DemoRunOrchestrator:
-    def __init__(self, run_repository, event_repository, *, retrieval_client=None) -> None:
+    def __init__(
+        self,
+        run_repository,
+        event_repository,
+        *,
+        retrieval_client=None,
+        generation_agent_client=None,
+        planning_agent_client=None,
+    ) -> None:
         self._run_repository = run_repository
         self._event_repository = event_repository
         self._retrieval_client = retrieval_client
+        self._generation_agent_client = generation_agent_client
+        self._planning_agent_client = planning_agent_client
 
     async def advance_run(self, run_id: str) -> None:
         run = self._get_active_run(run_id)
@@ -94,25 +104,33 @@ class DemoRunOrchestrator:
         if run is None:
             return
         now = datetime.now(UTC).isoformat()
-        run.learning_path = {
-            "path_title": "Clarify traversal vs search, then reinforce with practice and code",
-            "estimated_total_time": "18 minutes",
-            "current_stage_index": 1,
-            "stages": [
-                {
-                    "stage_id": stage_id,
-                    "label": "Clarify core distinctions",
-                    "status": "current",
-                    "goal": "Separate traversal mechanics from search strategy.",
-                },
-                {
-                    "stage_id": "stage_2_practice",
-                    "label": "Practice and validate",
-                    "status": "upcoming",
-                    "goal": "Use short exercises to confirm the concepts are stable.",
-                },
-            ],
-        }
+        snapshot_model = self._snapshot_summary_to_model(run.retrieval_snapshot_summary)
+        if self._planning_agent_client is not None and snapshot_model is not None:
+            run.learning_path = self._planning_agent_client.build_learning_path(
+                learner_profile=run.learner_profile,
+                snapshot=snapshot_model,
+                current_stage=stage_id,
+            )
+        else:
+            run.learning_path = {
+                "path_title": "Clarify traversal vs search, then reinforce with practice and code",
+                "estimated_total_time": "18 minutes",
+                "current_stage_index": 1,
+                "stages": [
+                    {
+                        "stage_id": stage_id,
+                        "label": "Clarify core distinctions",
+                        "status": "current",
+                        "goal": "Separate traversal mechanics from search strategy.",
+                    },
+                    {
+                        "stage_id": "stage_2_practice",
+                        "label": "Practice and validate",
+                        "status": "upcoming",
+                        "goal": "Use short exercises to confirm the concepts are stable.",
+                    },
+                ],
+            }
         run.updated_at = now
         run.append_sidebar_event("Stage plan generated")
         self._run_repository.save(run)
@@ -132,11 +150,21 @@ class DemoRunOrchestrator:
         if run is None:
             return
 
-        cards = self._build_initial_cards(
-            run_id,
-            stage_id,
-            self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary),
-        )
+        snapshot_model = self._snapshot_summary_to_model(run.retrieval_snapshot_summary)
+        if self._generation_agent_client is not None and snapshot_model is not None:
+            cards = self._generation_agent_client.generate_stage_cards(
+                run_id=run_id,
+                stage_id=stage_id,
+                learner_profile=run.learner_profile,
+                snapshot=snapshot_model,
+                learning_path=run.learning_path,
+            )
+        else:
+            cards = self._build_initial_cards(
+                run_id,
+                stage_id,
+                self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary),
+            )
         run.set_cards_for_stage(stage_id, cards)
         run.updated_at = now
         self._run_repository.save(run)
@@ -689,3 +717,11 @@ class DemoRunOrchestrator:
         if hasattr(snapshot_summary, "to_dict"):
             return snapshot_summary.to_dict()
         return dict(snapshot_summary)
+
+    @staticmethod
+    def _snapshot_summary_to_model(snapshot_summary):
+        if snapshot_summary is None:
+            return None
+        if hasattr(snapshot_summary, "to_dict"):
+            return snapshot_summary
+        return None

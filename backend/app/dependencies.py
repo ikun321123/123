@@ -7,6 +7,8 @@ from typing import Any
 
 from app.application.create_run_service import CreateRunService
 from app.application.get_run_snapshot_service import GetRunSnapshotService
+from app.integrations.generation_agent_client import GenerationAgentClient
+from app.integrations.planning_agent_client import PlanningAgentClient
 from app.integrations.retrieval_client import RetrievalClient
 from app.orchestration.demo_orchestrator import DemoRunOrchestrator
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
@@ -284,9 +286,13 @@ class DependencyContainer:
         self.event_repository = InMemoryEventRepository()
         self.sse_publisher = SsePublisher()
         self.retrieval_client = RetrievalClient()
+        self.planning_agent_client = PlanningAgentClient()
+        self.generation_agent_client = GenerationAgentClient()
         self.orchestrator = DemoRunOrchestrator(
             self.run_repository,
             self.event_repository,
+            planning_agent_client=self.planning_agent_client,
+            generation_agent_client=self.generation_agent_client,
             retrieval_client=self.retrieval_client,
         )
 
