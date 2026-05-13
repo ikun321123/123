@@ -4,9 +4,12 @@ import { useState } from "react";
 
 import { CodeDemoCard } from "@/src/components/cards/CodeDemoCard";
 import { ConceptExplainerCard } from "@/src/components/cards/ConceptExplainerCard";
+import { ExtensionReadingCard } from "@/src/components/cards/ExtensionReadingCard";
 import { KnowledgeMapCard } from "@/src/components/cards/KnowledgeMapCard";
 import { LearningPathCard } from "@/src/components/cards/LearningPathCard";
+import { MediaAssetCard } from "@/src/components/cards/MediaAssetCard";
 import { PracticeSetCard } from "@/src/components/cards/PracticeSetCard";
+import { ProjectBriefCard } from "@/src/components/cards/ProjectBriefCard";
 import type {
   CardAction,
   CardActionHandler,
@@ -114,6 +117,12 @@ export function LearningWorkspace({
         return <PracticeSetCard card={card} key={card.card_id} />;
       case "code_demo":
         return <CodeDemoCard card={card} key={card.card_id} />;
+      case "extension_reading":
+        return <ExtensionReadingCard card={card} key={card.card_id} />;
+      case "project_brief":
+        return <ProjectBriefCard card={card} key={card.card_id} />;
+      case "media_asset":
+        return <MediaAssetCard card={card} key={card.card_id} />;
       default:
         return null;
     }

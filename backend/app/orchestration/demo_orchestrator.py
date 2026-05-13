@@ -152,13 +152,20 @@ class DemoRunOrchestrator:
 
         snapshot_model = self._snapshot_summary_to_model(run.retrieval_snapshot_summary)
         if self._generation_agent_client is not None and snapshot_model is not None:
-            cards = self._generation_agent_client.generate_stage_cards(
+            core_cards = self._generation_agent_client.generate_stage_cards(
                 run_id=run_id,
                 stage_id=stage_id,
                 learner_profile=run.learner_profile,
                 snapshot=snapshot_model,
                 learning_path=run.learning_path,
             )
+            extended_cards = self._generation_agent_client.generate_extended_cards(
+                run_id=run_id,
+                stage_id=stage_id,
+                learner_profile=run.learner_profile,
+                snapshot=snapshot_model,
+            )
+            cards = [*core_cards, *extended_cards]
         else:
             cards = self._build_initial_cards(
                 run_id,

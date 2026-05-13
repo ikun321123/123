@@ -14,7 +14,10 @@ export type CardType =
   | "knowledge_map"
   | "practice_set"
   | "code_demo"
-  | "learning_path";
+  | "learning_path"
+  | "extension_reading"
+  | "project_brief"
+  | "media_asset";
 
 export interface Citation {
   unit_id: string;
