@@ -13,7 +13,11 @@ from app.integrations.planning_agent_client import PlanningAgentClient
 from app.integrations.quality_check_client import QualityCheckClient
 from app.integrations.retrieval_client import RetrievalClient
 from app.orchestration.demo_orchestrator import DemoRunOrchestrator
+from app.orchestration.task_queue import TaskQueue
+from app.orchestration.task_worker import TaskWorker
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
+from app.persistence.retrieval_snapshot_repository import InMemoryRetrievalSnapshotRepository
+from app.persistence.task_repository import InMemoryTaskRepository
 from app.streaming.sse_publisher import SsePublisher
 
 
@@ -286,12 +290,26 @@ class DependencyContainer:
     def __init__(self) -> None:
         self.run_repository = InMemoryRunRepository()
         self.event_repository = InMemoryEventRepository()
+        self.task_repository = InMemoryTaskRepository()
+        self.retrieval_snapshot_repository = InMemoryRetrievalSnapshotRepository()
         self.sse_publisher = SsePublisher()
         self.retrieval_client = RetrievalClient()
         llm_client = LlmGenerationClient.from_env() if LlmGenerationClient.is_enabled_from_env() else None
+        self.llm_generation_client = llm_client
         self.planning_agent_client = PlanningAgentClient(llm_client=llm_client)
         self.generation_agent_client = GenerationAgentClient(llm_client=llm_client)
         self.quality_check_client = QualityCheckClient()
+        self.task_worker = TaskWorker(
+            run_repository=self.run_repository,
+            retrieval_snapshot_repository=self.retrieval_snapshot_repository,
+            llm_generation_client=self.llm_generation_client,
+            quality_check_client=self.quality_check_client,
+        )
+        self.task_queue = TaskQueue(
+            task_repository=self.task_repository,
+            run_repository=self.run_repository,
+            worker=self.task_worker,
+        )
         self.orchestrator = DemoRunOrchestrator(
             self.run_repository,
             self.event_repository,
