@@ -1,10 +1,45 @@
 from __future__ import annotations
 
+from app.domain import validate_schema_payload
 from app.domain.models import RetrievalSnapshot
+from app.integrations.retrieval_client import ensure_snapshot_has_grounding
 
 
 class PlanningAgentClient:
-    def build_learning_path(
+    def __init__(self, *, llm_client=None) -> None:
+        self._llm_client = llm_client
+
+    async def build_learning_path(
+        self,
+        *,
+        learner_profile: dict[str, object],
+        snapshot: RetrievalSnapshot,
+        current_stage: str,
+    ) -> dict[str, object]:
+        grounded_snapshot = ensure_snapshot_has_grounding(snapshot)
+        if self._llm_client is None:
+            return self._build_deterministic_learning_path(
+                learner_profile=learner_profile,
+                snapshot=grounded_snapshot,
+                current_stage=current_stage,
+            )
+
+        learning_path = await self._llm_client.generate_structured_json(
+            task_type="planning_task",
+            system_prompt=(
+                "Create a grounded learning path using only the frozen retrieval snapshot. "
+                "Return valid learning_path JSON with a practical first stage and a clear next stage."
+            ),
+            task_context={
+                "learner_profile": learner_profile,
+                "current_stage": current_stage,
+            },
+            grounding_payload=grounded_snapshot.to_dict(),
+            schema_name="learning_path",
+        )
+        return validate_schema_payload("learning_path", learning_path)
+
+    def _build_deterministic_learning_path(
         self,
         *,
         learner_profile: dict[str, object],
@@ -15,23 +50,25 @@ class PlanningAgentClient:
         topic_text = " / ".join(weak_topics[:3]) if weak_topics else "core topics"
         unit_count = snapshot.unit_count
         duration = max(12, unit_count * 4)
-
-        return {
-            "path_title": f"Clarify {topic_text}, then reinforce with practice and code",
-            "estimated_total_time": f"{duration} minutes",
-            "current_stage_index": 1,
-            "stages": [
-                {
-                    "stage_id": current_stage,
-                    "label": "Clarify core distinctions",
-                    "status": "current",
-                    "goal": f"Separate the essential ideas inside {topic_text}.",
-                },
-                {
-                    "stage_id": "stage_2_practice",
-                    "label": "Practice and validate",
-                    "status": "upcoming",
-                    "goal": "Use short exercises to confirm the concepts are stable.",
-                },
-            ],
-        }
+        return validate_schema_payload(
+            "learning_path",
+            {
+                "path_title": f"Clarify {topic_text}, then reinforce with practice and code",
+                "estimated_total_time": f"{duration} minutes",
+                "current_stage_index": 1,
+                "stages": [
+                    {
+                        "stage_id": current_stage,
+                        "label": "Clarify core distinctions",
+                        "status": "current",
+                        "goal": f"Separate the essential ideas inside {topic_text}.",
+                    },
+                    {
+                        "stage_id": "stage_2_practice",
+                        "label": "Practice and validate",
+                        "status": "upcoming",
+                        "goal": "Use short exercises to confirm the concepts are stable.",
+                    },
+                ],
+            },
+        )

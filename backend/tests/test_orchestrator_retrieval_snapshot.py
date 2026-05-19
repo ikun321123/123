@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.application.create_run_service import CreateRunCommand
 from app.dependencies import container
+from app.integrations.retrieval_client import RetrievalInsufficientGroundingError
 
 
 class TestOrchestratorRetrievalSnapshot(unittest.TestCase):
@@ -90,6 +91,34 @@ class TestOrchestratorRetrievalSnapshot(unittest.TestCase):
         )
         self.assertIn("tree", run["learning_path"]["path_title"].lower())
         self.assertIn("graph", run["learning_path"]["path_title"].lower())
+
+    def test_orchestrator_stops_before_planning_when_retrieval_has_no_grounding(self) -> None:
+        service = container.create_run_service()
+        result = service.execute(
+            CreateRunCommand(
+                user_input="我堆和并查集很弱，准备期末。",
+                goal_type="final-exam",
+                time_budget="7_days",
+                preferred_resource_style=["explanation", "code-demo"],
+                course_scope=["heap", "union-find"],
+                idempotency_key="orch-empty-grounding-001",
+            )
+        )
+
+        with self.assertRaises(RetrievalInsufficientGroundingError):
+            asyncio.run(container.orchestrator.advance_run(result.run_id))
+
+        run = container.run_repository.get_by_run_id(result.run_id)
+        events = container.event_repository.list_by_run_id(result.run_id)
+
+        self.assertIsNotNone(run)
+        assert run is not None
+        self.assertIsNone(run["learning_path"])
+        self.assertIsNotNone(run["retrieval_snapshot_summary"])
+        self.assertEqual(run["retrieval_snapshot_summary"]["unit_count"], 0)
+        event_types = [event["event_type"] for event in events]
+        self.assertIn("snapshot_frozen", event_types)
+        self.assertNotIn("path_ready", event_types)
 
 
 if __name__ == "__main__":

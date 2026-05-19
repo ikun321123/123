@@ -7,6 +7,10 @@ from uuid import uuid4
 from app.domain.models import RetrievalSnapshot
 
 
+class RetrievalInsufficientGroundingError(RuntimeError):
+    """Raised when retrieval produced no grounded units for planning."""
+
+
 class RetrievalClient:
     def __init__(self, corpus_path: Path | None = None) -> None:
         self._corpus_path = corpus_path or Path(__file__).resolve().parents[3] / "docs" / "2026-05-09-first-batch-concept-units.json"
@@ -52,3 +56,11 @@ class RetrievalClient:
             matched_units=matched_units,
             affinity_buckets=affinity_buckets,
         )
+
+
+def ensure_snapshot_has_grounding(snapshot: RetrievalSnapshot) -> RetrievalSnapshot:
+    if snapshot.unit_count <= 0 or not snapshot.unit_ids:
+        raise RetrievalInsufficientGroundingError(
+            "Retrieval snapshot did not contain enough grounded units to start planning."
+        )
+    return snapshot

@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from app.domain.models import ResourceCard
+from app.integrations.retrieval_client import RetrievalInsufficientGroundingError
 
 
 UTC = timezone.utc
@@ -106,11 +107,17 @@ class DemoRunOrchestrator:
         now = datetime.now(UTC).isoformat()
         snapshot_model = self._snapshot_summary_to_model(run.retrieval_snapshot_summary)
         if self._planning_agent_client is not None and snapshot_model is not None:
-            run.learning_path = self._planning_agent_client.build_learning_path(
-                learner_profile=run.learner_profile,
-                snapshot=snapshot_model,
-                current_stage=stage_id,
-            )
+            try:
+                run.learning_path = await self._planning_agent_client.build_learning_path(
+                    learner_profile=run.learner_profile,
+                    snapshot=snapshot_model,
+                    current_stage=stage_id,
+                )
+            except RetrievalInsufficientGroundingError:
+                run.learning_path = None
+                run.updated_at = now
+                self._run_repository.save(run)
+                raise
         else:
             run.learning_path = {
                 "path_title": "Clarify traversal vs search, then reinforce with practice and code",
