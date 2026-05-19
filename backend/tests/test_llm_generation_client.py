@@ -7,10 +7,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from fastapi import HTTPException
+
 from app.application.create_run_service import (
     CreateRunCommand,
     CreateRunService,
 )
+from app.api.schemas import CreateRunRequest
+from app.api.runs_controller import create_run
 from app.integrations.llm_generation_client import (
     LlmConfigurationError,
     LlmGenerationClient,
@@ -77,6 +81,29 @@ class TestCreateRunLlmValidation(unittest.TestCase):
 
         self.assertEqual(run_repository.list_all(), [])
         self.assertEqual(event_repository.list_by_run_id("any-run"), [])
+
+
+class _FailingRunCreationHandler:
+    async def create_run(
+        self,
+        payload: dict[str, object],
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, object]:
+        raise LlmConfigurationError("Queue-backed LLM generation is enabled but missing required configuration.")
+
+
+class TestCreateRunControllerLlmValidation(unittest.IsolatedAsyncioTestCase):
+    async def test_create_run_returns_clear_http_error_for_llm_configuration_failure(self) -> None:
+        with self.assertRaises(HTTPException) as context:
+            await create_run(
+                payload=CreateRunRequest(user_input="Need help with traversal basics"),
+                idempotency_key="controller-llm-config-001",
+                handler=_FailingRunCreationHandler(),
+            )
+
+        self.assertEqual(context.exception.status_code, 503)
+        self.assertIn("LLM configuration", context.exception.detail)
 
 
 if __name__ == "__main__":

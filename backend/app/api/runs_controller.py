@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 
+from app.integrations.llm_generation_client import LlmConfigurationError
+
 from .contracts import (
     RunCancellationHandler,
     RunCardRegenerationHandler,
@@ -39,10 +41,16 @@ async def create_run(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     handler: RunCreationHandler = Depends(get_run_creation_handler),
 ) -> CreateRunResponse:
-    result = await handler.create_run(
-        payload.model_dump(),
-        idempotency_key=idempotency_key,
-    )
+    try:
+        result = await handler.create_run(
+            payload.model_dump(),
+            idempotency_key=idempotency_key,
+        )
+    except LlmConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"LLM configuration error: {exc}",
+        ) from exc
     return CreateRunResponse.model_validate(result)
 
 
