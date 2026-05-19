@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from app.domain.models import QueueTask, ResourceCard, RetrievalSnapshot
+from app.integrations.llm_generation_client import LlmGenerationClient
 from app.integrations.quality_check_client import QualityCheckClient
 from app.integrations.retrieval_client import RetrievalInsufficientGroundingError
 from app.persistence.retrieval_snapshot_repository import InMemoryRetrievalSnapshotRepository
@@ -40,6 +41,7 @@ class DemoRunOrchestrator:
 
     async def advance_run(self, run_id: str) -> None:
         if self._task_queue is not None and self._task_repository is not None:
+            self._validate_llm_configuration_if_enabled()
             await self._advance_run_via_queue(run_id)
             return
 
@@ -354,7 +356,10 @@ class DemoRunOrchestrator:
         if run is None:
             return
 
+        run = self._prepare_revision(run, bump_revision=False)
         stage_id = run.current_stage
+        self._run_repository.save(run)
+
         now = datetime.now(UTC).isoformat()
         run.status = "streaming"
         run.updated_at = now
@@ -388,20 +393,11 @@ class DemoRunOrchestrator:
         )
         await asyncio.sleep(0.35)
 
-        snapshot_task_id = f"task_snapshot_{run.run_id}_{run.generation_revision}"
-        self._save_task(
-            QueueTask(
-                task_id=snapshot_task_id,
-                run_id=run.run_id,
-                task_type="freeze_snapshot_task",
-                stage_id=stage_id,
-                target_card_type=None,
-                generation_revision=run.generation_revision,
-                snapshot_id=None,
-                max_attempts=1,
-                created_at=now,
-                updated_at=now,
-            )
+        graph = self._enqueue_stage_generation_graph(
+            run,
+            stage_id=stage_id,
+            created_at=now,
+            clear_snapshot=False,
         )
         await self._task_queue.run_until_idle()
 
@@ -426,154 +422,18 @@ class DemoRunOrchestrator:
             now,
         )
         await asyncio.sleep(0.35)
-
-        plan_task_id = f"task_plan_{run.run_id}_{run.generation_revision}"
-        self._save_task(
-            QueueTask(
-                task_id=plan_task_id,
-                run_id=run.run_id,
-                task_type="planning_task",
-                stage_id=stage_id,
-                target_card_type=None,
-                generation_revision=run.generation_revision,
-                snapshot_id=snapshot_summary["snapshot_id"],
-                max_attempts=1,
-                depends_on=[snapshot_task_id],
-                created_at=now,
-                updated_at=now,
-            )
-        )
-        await self._task_queue.run_until_idle()
-
-        run = self._get_active_run(run_id)
-        if run is None:
-            return
-        plan_task = self._task_repository.get(plan_task_id)
-        if plan_task is not None and plan_task.status == "failed":
-            run.status = "failed"
-            run.updated_at = datetime.now(UTC).isoformat()
-            run.learning_path = None
-            run.append_sidebar_event("Planning failed: insufficient grounded retrieval")
-            self._run_repository.save(run)
-            self._append_event(
-                run_id,
-                "run_failed",
-                "planning_stage",
-                {
-                    "message": str(plan_task.error),
-                    "status": "failed",
-                    "current_stage": stage_id,
-                },
-                run.updated_at,
-            )
-            if plan_task.error and "grounded" in str(plan_task.error).lower():
-                raise RetrievalInsufficientGroundingError(str(plan_task.error))
-            return
-
-        now = datetime.now(UTC).isoformat()
-        run.updated_at = now
-        run.append_sidebar_event("Stage plan generated")
-        self._run_repository.save(run)
-        self._append_event(
+        await self._emit_path_and_card_events(
             run_id,
-            "path_ready",
-            "planning_stage",
-            {
-                "message": "Learning path generated.",
-                "learning_path": run.learning_path,
-            },
-            now,
+            stage_id=stage_id,
+            plan_task_id=graph["plan_task_id"],
         )
-        await asyncio.sleep(0.35)
-
-        core_dependencies = [plan_task_id]
-        for card_type in ("learning_path", "concept_explainer", "knowledge_map", "practice_set", "code_demo"):
-            self._save_task(
-                QueueTask(
-                    task_id=f"task_core_{card_type}_{run.run_id}_{run.generation_revision}",
-                    run_id=run.run_id,
-                    task_type="generate_core_card_task",
-                    stage_id=stage_id,
-                    target_card_type=card_type,
-                    generation_revision=run.generation_revision,
-                    snapshot_id=snapshot_summary["snapshot_id"],
-                    max_attempts=1,
-                    depends_on=list(core_dependencies),
-                    payload={"target_card_type": card_type},
-                    created_at=now,
-                    updated_at=now,
-                )
-            )
-        for card_type in ("extension_reading", "project_brief", "media_asset"):
-            self._save_task(
-                QueueTask(
-                    task_id=f"task_extended_{card_type}_{run.run_id}_{run.generation_revision}",
-                    run_id=run.run_id,
-                    task_type="generate_extended_card_task",
-                    stage_id=stage_id,
-                    target_card_type=card_type,
-                    generation_revision=run.generation_revision,
-                    snapshot_id=snapshot_summary["snapshot_id"],
-                    max_attempts=1,
-                    depends_on=list(core_dependencies),
-                    payload={"target_card_type": card_type},
-                    created_at=now,
-                    updated_at=now,
-                )
-            )
-
-        quality_task_id = f"task_quality_{run.run_id}_{run.generation_revision}"
-        self._save_task(
-            QueueTask(
-                task_id=quality_task_id,
-                run_id=run.run_id,
-                task_type="quality_check_task",
-                stage_id=stage_id,
-                target_card_type=None,
-                generation_revision=run.generation_revision,
-                snapshot_id=snapshot_summary["snapshot_id"],
-                max_attempts=1,
-                depends_on=[
-                    f"task_core_{card_type}_{run.run_id}_{run.generation_revision}"
-                    for card_type in ("learning_path", "concept_explainer", "knowledge_map", "practice_set", "code_demo")
-                ],
-                created_at=now,
-                updated_at=now,
-            )
-        )
-        await self._task_queue.run_until_idle()
-
-        run = self._get_active_run(run_id)
-        if run is None:
-            return
-        for card in run.cards_by_stage.get(stage_id, []):
-            self._append_event(
-                run_id,
-                "card_ready",
-                "card_generation_stage",
-                {
-                    "stage_id": stage_id,
-                    "card": card.to_dict(),
-                },
-                now,
-            )
         await asyncio.sleep(0.2)
 
-        quality_task = self._task_repository.get(quality_task_id)
-        if quality_task is not None and quality_task.status != "succeeded":
-            if not self._complete_run_if_quality_checks_pass(
-                run,
-                completed_message="Learning package complete.",
-                completed_sidebar_event="Learning package ready",
-            ):
-                return
-            return
-
-        run = self._get_active_run(run_id)
-        if run is None:
-            return
-        self._complete_run_if_quality_checks_pass(
-            run,
+        await self._finalize_graph_run(
+            run_id,
+            stage_id=stage_id,
+            quality_task_id=graph["quality_task_id"],
+            plan_task_id=graph["plan_task_id"],
             completed_message="Learning package complete.",
             completed_sidebar_event="Learning package ready",
         )
@@ -593,9 +453,12 @@ class DemoRunOrchestrator:
         if target_card is None or target_stage_id is None:
             return None
 
+        snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
+        run = self._prepare_revision(run, bump_revision=True)
         now = datetime.now(UTC).isoformat()
         target_card.status = "streaming"
         target_card.error = None
+        run.status = "streaming"
         run.updated_at = now
         run.append_sidebar_event(f"Refreshing card: {target_card.title}")
         self._run_repository.save(run)
@@ -612,7 +475,6 @@ class DemoRunOrchestrator:
         )
         await asyncio.sleep(0.3)
 
-        snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         task_id = f"task_regenerate_{target_card.card_type}_{run.run_id}_{run.generation_revision}"
         self._save_task(
             QueueTask(
@@ -634,6 +496,17 @@ class DemoRunOrchestrator:
         run = self._get_active_run(run_id)
         if run is None:
             return None
+        task = self._task_repository.get(task_id)
+        if task is not None and task.status != "succeeded":
+            await self._finalize_graph_run(
+                run_id,
+                stage_id=target_stage_id,
+                quality_task_id=None,
+                plan_task_id=None,
+                completed_message="Card refresh complete.",
+                completed_sidebar_event="Card refresh complete",
+            )
+            return None
         refreshed_card, target_stage_id = self._find_card(run, card_id, stage_id=stage_id)
         if refreshed_card is None or target_stage_id is None:
             return None
@@ -652,6 +525,14 @@ class DemoRunOrchestrator:
             },
             run.updated_at,
         )
+        await self._finalize_graph_run(
+            run_id,
+            stage_id=target_stage_id,
+            quality_task_id=None,
+            plan_task_id=None,
+            completed_message="Card refresh complete.",
+            completed_sidebar_event="Card refresh complete",
+        )
         return {
             "run_id": run_id,
             "card_id": refreshed_card.card_id,
@@ -666,54 +547,58 @@ class DemoRunOrchestrator:
         if run is None:
             return
 
+        run = self._prepare_revision(run, bump_revision=True)
         stage_id = run.current_stage
         now = datetime.now(UTC).isoformat()
+        run.status = "streaming"
         run.updated_at = now
+        run.learner_profile["followup_message"] = message
+        run.retrieval_snapshot_summary = None
         run.append_sidebar_event("Applying followup to current stage")
         self._run_repository.save(run)
 
-        snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
-        task_id = f"task_followup_{run.run_id}_{run.generation_revision}"
-        self._save_task(
-            QueueTask(
-                task_id=task_id,
-                run_id=run.run_id,
-                task_type="followup_replan_task",
-                stage_id=stage_id,
-                target_card_type=None,
-                generation_revision=run.generation_revision,
-                snapshot_id=snapshot_summary.get("snapshot_id"),
-                max_attempts=1,
-                payload={"followup_message": message},
-                created_at=now,
-                updated_at=now,
-            )
+        graph = self._enqueue_stage_generation_graph(
+            run,
+            stage_id=stage_id,
+            created_at=now,
+            clear_snapshot=True,
+            task_payload={"followup_message": message},
         )
         await self._task_queue.run_until_idle()
 
         run = self._run_repository.get_model_by_run_id(run_id)
-        if run is None:
+        if run is None or run.retrieval_snapshot_summary is None:
             return
-        run.status = "completed"
-        run.updated_at = datetime.now(UTC).isoformat()
-        run.append_sidebar_event("Followup applied")
+
+        snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
+        snapshot_event_at = datetime.now(UTC).isoformat()
+        run.updated_at = snapshot_event_at
+        run.append_sidebar_event("Knowledge snapshot frozen")
         self._run_repository.save(run)
+        self._append_event(
+            run_id,
+            "snapshot_frozen",
+            "retrieval_stage",
+            {
+                "message": "Snapshot locked for this learning run.",
+                "snapshot_id": snapshot_summary["snapshot_id"],
+                "knowledge_version": snapshot_summary["knowledge_version"],
+                "unit_count": snapshot_summary["unit_count"],
+            },
+            snapshot_event_at,
+        )
 
-        for card in run.cards_by_stage.get(stage_id, []):
-            self._append_event(
-                run_id,
-                "card_ready",
-                "card_generation_stage",
-                {
-                    "stage_id": stage_id,
-                    "card": card.to_dict(),
-                    "message": "Followup refreshed card.",
-                },
-                run.updated_at,
-            )
-
-        self._complete_run_if_quality_checks_pass(
-            run,
+        await self._emit_path_and_card_events(
+            run_id,
+            stage_id=stage_id,
+            plan_task_id=graph["plan_task_id"],
+            card_message="Followup refreshed card.",
+        )
+        await self._finalize_graph_run(
+            run_id,
+            stage_id=stage_id,
+            quality_task_id=graph["quality_task_id"],
+            plan_task_id=graph["plan_task_id"],
             completed_message="Followup update complete.",
             completed_sidebar_event="Followup applied",
         )
@@ -730,6 +615,309 @@ class DemoRunOrchestrator:
         if duplicate is not None:
             return duplicate
         return self._task_repository.save(task)
+
+    def _prepare_revision(self, run, *, bump_revision: bool):
+        current_revision = max(0, int(run.generation_revision))
+        run.generation_revision = current_revision + 1 if bump_revision else max(1, current_revision)
+        run.sidebar_summary["generation_revision"] = run.generation_revision
+        return run
+
+    def _enqueue_stage_generation_graph(
+        self,
+        run,
+        *,
+        stage_id: str,
+        created_at: str,
+        clear_snapshot: bool,
+        task_payload: dict | None = None,
+    ) -> dict[str, str]:
+        payload = dict(task_payload or {})
+        if clear_snapshot:
+            run.retrieval_snapshot_summary = None
+            self._run_repository.save(run)
+
+        snapshot_task_id = f"task_snapshot_{run.run_id}_{run.generation_revision}"
+        self._save_task(
+            QueueTask(
+                task_id=snapshot_task_id,
+                run_id=run.run_id,
+                task_type="freeze_snapshot_task",
+                stage_id=stage_id,
+                target_card_type=None,
+                generation_revision=run.generation_revision,
+                snapshot_id=None,
+                max_attempts=1,
+                payload=payload,
+                created_at=created_at,
+                updated_at=created_at,
+            )
+        )
+
+        plan_task_id = f"task_plan_{run.run_id}_{run.generation_revision}"
+        self._save_task(
+            QueueTask(
+                task_id=plan_task_id,
+                run_id=run.run_id,
+                task_type="planning_task",
+                stage_id=stage_id,
+                target_card_type=None,
+                generation_revision=run.generation_revision,
+                snapshot_id=f"snapshot:{run.run_id}:{run.generation_revision}",
+                max_attempts=1,
+                depends_on=[snapshot_task_id],
+                payload=payload,
+                created_at=created_at,
+                updated_at=created_at,
+            )
+        )
+
+        for card_type in ("learning_path", "concept_explainer", "knowledge_map", "practice_set", "code_demo"):
+            self._save_task(
+                QueueTask(
+                    task_id=f"task_core_{card_type}_{run.run_id}_{run.generation_revision}",
+                    run_id=run.run_id,
+                    task_type="generate_core_card_task",
+                    stage_id=stage_id,
+                    target_card_type=card_type,
+                    generation_revision=run.generation_revision,
+                    snapshot_id=f"snapshot:{run.run_id}:{run.generation_revision}",
+                    max_attempts=1,
+                    depends_on=[plan_task_id],
+                    payload={"target_card_type": card_type, **payload},
+                    created_at=created_at,
+                    updated_at=created_at,
+                )
+            )
+        for card_type in ("extension_reading", "project_brief", "media_asset"):
+            self._save_task(
+                QueueTask(
+                    task_id=f"task_extended_{card_type}_{run.run_id}_{run.generation_revision}",
+                    run_id=run.run_id,
+                    task_type="generate_extended_card_task",
+                    stage_id=stage_id,
+                    target_card_type=card_type,
+                    generation_revision=run.generation_revision,
+                    snapshot_id=f"snapshot:{run.run_id}:{run.generation_revision}",
+                    max_attempts=1,
+                    depends_on=[plan_task_id],
+                    payload={"target_card_type": card_type, **payload},
+                    created_at=created_at,
+                    updated_at=created_at,
+                )
+            )
+
+        quality_task_id = f"task_quality_{run.run_id}_{run.generation_revision}"
+        self._save_task(
+            QueueTask(
+                task_id=quality_task_id,
+                run_id=run.run_id,
+                task_type="quality_check_task",
+                stage_id=stage_id,
+                target_card_type=None,
+                generation_revision=run.generation_revision,
+                snapshot_id=f"snapshot:{run.run_id}:{run.generation_revision}",
+                max_attempts=1,
+                depends_on=[
+                    f"task_core_{card_type}_{run.run_id}_{run.generation_revision}"
+                    for card_type in ("learning_path", "concept_explainer", "knowledge_map", "practice_set", "code_demo")
+                ],
+                payload=payload,
+                created_at=created_at,
+                updated_at=created_at,
+            )
+        )
+        return {
+            "snapshot_task_id": snapshot_task_id,
+            "plan_task_id": plan_task_id,
+            "quality_task_id": quality_task_id,
+        }
+
+    async def _emit_path_and_card_events(
+        self,
+        run_id: str,
+        *,
+        stage_id: str,
+        plan_task_id: str | None,
+        card_message: str | None = None,
+    ) -> None:
+        run = self._get_active_run(run_id)
+        if run is None:
+            return
+
+        if plan_task_id is not None:
+            plan_task = self._task_repository.get(plan_task_id)
+            if plan_task is not None and plan_task.status == "failed":
+                return
+
+            now = datetime.now(UTC).isoformat()
+            run.updated_at = now
+            run.append_sidebar_event("Stage plan generated")
+            self._run_repository.save(run)
+            self._append_event(
+                run_id,
+                "path_ready",
+                "planning_stage",
+                {
+                    "message": "Learning path generated.",
+                    "learning_path": run.learning_path,
+                },
+                now,
+            )
+            await asyncio.sleep(0.35)
+
+        event_at = datetime.now(UTC).isoformat()
+        for card in run.cards_by_stage.get(stage_id, []):
+            payload = {
+                "stage_id": stage_id,
+                "card": card.to_dict(),
+            }
+            if card_message:
+                payload["message"] = card_message
+            self._append_event(
+                run_id,
+                "card_ready",
+                "card_generation_stage",
+                payload,
+                event_at,
+            )
+
+    async def _finalize_graph_run(
+        self,
+        run_id: str,
+        *,
+        stage_id: str,
+        quality_task_id: str | None,
+        plan_task_id: str | None,
+        completed_message: str,
+        completed_sidebar_event: str,
+    ) -> None:
+        run = self._run_repository.get_model_by_run_id(run_id)
+        if run is None:
+            return
+
+        if plan_task_id is not None:
+            plan_task = self._task_repository.get(plan_task_id)
+            if plan_task is not None and plan_task.status == "failed":
+                message = self._task_error_message(plan_task.error, "Planning failed.")
+                run.learning_path = None
+                self._mark_run_terminal(
+                    run,
+                    status="failed",
+                    event_type="run_failed",
+                    stage="planning_stage",
+                    message=message,
+                    sidebar_event="Planning failed: insufficient grounded retrieval",
+                    failure={"source": "planning_task", "task_id": plan_task.task_id, "message": message},
+                )
+                if "grounded" in message.lower():
+                    raise RetrievalInsufficientGroundingError(message)
+                return
+
+        if quality_task_id is not None:
+            quality_task = self._task_repository.get(quality_task_id)
+            if quality_task is not None and quality_task.status == "succeeded":
+                self._mark_run_terminal(
+                    run,
+                    status="completed",
+                    event_type="run_completed",
+                    stage="system",
+                    message=completed_message,
+                    sidebar_event=completed_sidebar_event,
+                )
+                return
+
+            generation_tasks = [
+                task
+                for task in self._task_repository.list_by_run(run_id)
+                if task.generation_revision == run.generation_revision
+                and task.stage_id == stage_id
+                and task.task_type in {"generate_core_card_task", "generate_extended_card_task"}
+            ]
+            generation_failures = [
+                task for task in generation_tasks if task.status in {"failed", "cancelled", "timed_out"}
+            ]
+            if generation_failures and run.cards_by_stage.get(stage_id):
+                failure_task = generation_failures[0]
+                self._mark_run_terminal(
+                    run,
+                    status="partial_completed",
+                    event_type="run_completed",
+                    stage="system",
+                    message="Learning package partially completed.",
+                    sidebar_event="Learning package partially ready",
+                    failure={
+                        "source": failure_task.task_type,
+                        "task_id": failure_task.task_id,
+                        "message": self._task_error_message(
+                            failure_task.error,
+                            "One or more card generations did not succeed.",
+                        ),
+                    },
+                )
+                return
+
+            if quality_task is not None and quality_task.status in {"failed", "cancelled", "timed_out"}:
+                message = self._task_error_message(
+                    quality_task.error,
+                    "Quality validation failed.",
+                )
+                self._mark_run_terminal(
+                    run,
+                    status="failed",
+                    event_type="run_failed",
+                    stage="quality_check_stage",
+                    message=message,
+                    sidebar_event="Quality validation failed",
+                    failure={"source": "quality_check_task", "task_id": quality_task.task_id, "message": message},
+                )
+                return
+
+        self._mark_run_terminal(
+            run,
+            status="completed",
+            event_type="run_completed",
+            stage="system",
+            message=completed_message,
+            sidebar_event=completed_sidebar_event,
+        )
+
+    def _mark_run_terminal(
+        self,
+        run,
+        *,
+        status: str,
+        event_type: str,
+        stage: str,
+        message: str,
+        sidebar_event: str,
+        failure: dict | None = None,
+    ) -> None:
+        now = datetime.now(UTC).isoformat()
+        run.status = status
+        run.updated_at = now
+        run.append_sidebar_event(sidebar_event)
+        if failure is None:
+            run.sidebar_summary.pop("failure", None)
+        else:
+            run.sidebar_summary["failure"] = dict(failure)
+        self._run_repository.save(run)
+        payload = {
+            "message": message,
+            "status": status,
+        }
+        if event_type == "run_failed":
+            payload["current_stage"] = run.current_stage
+        if failure is not None:
+            payload["failure"] = dict(failure)
+        self._append_event(run.run_id, event_type, stage, payload, now)
+
+    @staticmethod
+    def _task_error_message(error, default: str) -> str:
+        if isinstance(error, dict):
+            return str(error.get("message") or default)
+        if error:
+            return str(error)
+        return default
 
     def _build_initial_cards(self, run_id: str, stage_id: str, retrieval_snapshot_summary: dict) -> list[ResourceCard]:
         snapshot_id = retrieval_snapshot_summary.get("snapshot_id", "")
@@ -1175,6 +1363,12 @@ class DemoRunOrchestrator:
         if run.cancel_state == "cancelled":
             return None
         return run
+
+    @staticmethod
+    def _validate_llm_configuration_if_enabled() -> None:
+        if not LlmGenerationClient.is_enabled_from_env():
+            return
+        LlmGenerationClient.from_env()
 
     @staticmethod
     def _snapshot_summary_to_mapping(snapshot_summary):

@@ -155,12 +155,27 @@ class TaskWorker:
 
     def _get_snapshot(self, task: QueueTask) -> RetrievalSnapshot:
         snapshot_id = task.snapshot_id or str(task.payload.get("snapshot_id") or "")
+        run = self._run_repository.get_model_by_run_id(task.run_id)
         if not snapshot_id:
-            raise ValueError(f"Task '{task.task_id}' is missing a snapshot id.")
+            if run is None or run.retrieval_snapshot_summary is None:
+                raise ValueError(f"Task '{task.task_id}' is missing a snapshot id.")
+            snapshot_source = run.retrieval_snapshot_summary
+            if isinstance(snapshot_source, RetrievalSnapshot):
+                return RetrievalSnapshot.from_mapping(snapshot_source.to_dict())
+            return RetrievalSnapshot.from_mapping(dict(snapshot_source))
+
         snapshot = self._retrieval_snapshot_repository.get(snapshot_id)
-        if snapshot is None:
-            raise ValueError(f"Snapshot '{snapshot_id}' not found for task '{task.task_id}'.")
-        return snapshot
+        if snapshot is not None:
+            return snapshot
+
+        if run is not None and run.revision_matches(task.generation_revision):
+            snapshot_source = run.retrieval_snapshot_summary
+            if snapshot_source is not None:
+                if isinstance(snapshot_source, RetrievalSnapshot):
+                    return RetrievalSnapshot.from_mapping(snapshot_source.to_dict())
+                return RetrievalSnapshot.from_mapping(dict(snapshot_source))
+
+        raise ValueError(f"Snapshot '{snapshot_id}' not found for task '{task.task_id}'.")
 
     async def _generate_single_card(
         self,

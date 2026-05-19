@@ -16,7 +16,7 @@ class RunCreationHandler(Protocol):
 
 class RunSnapshotReader(Protocol):
     async def get_run_snapshot(self, run_id: str) -> dict[str, Any] | None:
-        """Return a serialized run snapshot or None if the run does not exist."""
+        """Return a serialized run snapshot, including optional failure metadata, or None."""
 
 
 class RunEventsReader(Protocol):

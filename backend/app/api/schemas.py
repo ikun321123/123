@@ -10,6 +10,12 @@ class ApiEnvelope(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
+class FailureMetadata(ApiEnvelope):
+    source: str | None = None
+    task_id: str | None = None
+    message: str | None = None
+
+
 class CreateRunRequest(BaseModel):
     user_input: str
     goal_type: str | None = None
@@ -37,6 +43,7 @@ class RunSnapshotResponse(ApiEnvelope):
     current_stage: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
+    failure: FailureMetadata | None = None
 
 
 class RegenerateCardRequest(BaseModel):
@@ -54,7 +61,7 @@ class RegenerateCardResponse(ApiEnvelope):
 
 
 class RunEventPayload(ApiEnvelope):
-    pass
+    failure: FailureMetadata | None = None
 
 
 class RunEventResponse(BaseModel):
@@ -63,7 +70,7 @@ class RunEventResponse(BaseModel):
     event_id: str
     event_type: str
     stage: str | None = None
-    payload: dict[str, Any] = Field(default_factory=dict)
+    payload: RunEventPayload = Field(default_factory=RunEventPayload)
     created_at: datetime | None = None
 
 
