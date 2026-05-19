@@ -4,7 +4,7 @@ import asyncio
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from app.domain.models import ResourceCard
+from app.domain.models import ResourceCard, RetrievalSnapshot
 from app.integrations.retrieval_client import RetrievalInsufficientGroundingError
 
 
@@ -71,11 +71,14 @@ class DemoRunOrchestrator:
         if run is None:
             return
         now = datetime.now(UTC).isoformat()
-        if self._retrieval_client is not None:
+        if run.retrieval_snapshot_summary is not None:
+            snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
+        elif self._retrieval_client is not None:
             run.retrieval_snapshot_summary = self._retrieval_client.freeze_snapshot(
                 weak_topics=list(run.learner_profile.get("weak_topics", [])),
                 preferred_resource_style=list(run.learner_profile.get("preferred_resource_style", [])),
             )
+            snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         else:
             run.retrieval_snapshot_summary = {
                 "snapshot_id": f"snapshot_{uuid4().hex[:10]}",
@@ -83,10 +86,10 @@ class DemoRunOrchestrator:
                 "unit_count": 12,
                 "unit_ids": [],
             }
+            snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         run.updated_at = now
         run.append_sidebar_event("Knowledge snapshot frozen")
         self._run_repository.save(run)
-        snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         self._append_event(
             run_id,
             "snapshot_frozen",
@@ -115,8 +118,21 @@ class DemoRunOrchestrator:
                 )
             except RetrievalInsufficientGroundingError:
                 run.learning_path = None
+                run.status = "failed"
                 run.updated_at = now
+                run.append_sidebar_event("Planning failed: insufficient grounded retrieval")
                 self._run_repository.save(run)
+                self._append_event(
+                    run_id,
+                    "run_failed",
+                    "planning_stage",
+                    {
+                        "message": "Planning failed because the frozen snapshot did not contain enough grounded units.",
+                        "status": "failed",
+                        "current_stage": stage_id,
+                    },
+                    now,
+                )
                 raise
         else:
             run.learning_path = {
@@ -736,6 +752,6 @@ class DemoRunOrchestrator:
     def _snapshot_summary_to_model(snapshot_summary):
         if snapshot_summary is None:
             return None
-        if hasattr(snapshot_summary, "to_dict"):
+        if isinstance(snapshot_summary, RetrievalSnapshot):
             return snapshot_summary
-        return None
+        return RetrievalSnapshot.from_mapping(dict(snapshot_summary))
