@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+import os
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.application.create_run_service import (
+    CreateRunCommand,
+    CreateRunService,
+)
+from app.integrations.llm_generation_client import (
+    LlmConfigurationError,
+    LlmGenerationClient,
+)
+from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
+
+
+class TestLlmGenerationClient(unittest.TestCase):
+    def test_missing_configuration_raises(self) -> None:
+        for key in [
+            "LLM_ENABLED",
+            "LLM_API_KEY",
+            "LLM_BASE_URL",
+            "LLM_MODEL",
+        ]:
+            os.environ.pop(key, None)
+
+        os.environ["LLM_ENABLED"] = "true"
+
+        with self.assertRaises(LlmConfigurationError):
+            LlmGenerationClient.from_env()
+
+    def test_client_requires_structured_prompt_inputs(self) -> None:
+        client = LlmGenerationClient(
+            api_key="k",
+            base_url="https://example.com",
+            model="gpt-test",
+            timeout_seconds=30,
+        )
+        payload = client.build_request_payload(
+            task_type="planning_task",
+            system_prompt="system",
+            task_context={"stage_id": "stage_1"},
+            grounding_payload={"unit_ids": ["u1"]},
+            schema_name="learning_path",
+        )
+
+        self.assertEqual(payload["metadata"]["schema_name"], "learning_path")
+        self.assertEqual(payload["metadata"]["task_type"], "planning_task")
+
+
+class TestCreateRunLlmValidation(unittest.TestCase):
+    def test_create_run_rejects_invalid_llm_configuration_before_persisting(self) -> None:
+        for key in [
+            "LLM_ENABLED",
+            "LLM_API_KEY",
+            "LLM_BASE_URL",
+            "LLM_MODEL",
+        ]:
+            os.environ.pop(key, None)
+
+        os.environ["LLM_ENABLED"] = "true"
+        run_repository = InMemoryRunRepository()
+        event_repository = InMemoryEventRepository()
+        service = CreateRunService(run_repository, event_repository)
+
+        with self.assertRaises(LlmConfigurationError):
+            service.execute(
+                CreateRunCommand(
+                    user_input="Need help with traversal basics",
+                    idempotency_key="llm-config-invalid-001",
+                )
+            )
+
+        self.assertEqual(run_repository.list_all(), [])
+        self.assertEqual(event_repository.list_by_run_id("any-run"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

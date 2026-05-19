@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 
+from app.integrations.llm_generation_client import LlmGenerationClient
+
 
 UTC = timezone.utc
 
@@ -46,6 +48,8 @@ class CreateRunService:
                     poll_url=f"/api/runs/{existing['run_id']}",
                     created_at=existing["created_at"],
                 )
+
+        self._validate_llm_configuration_if_enabled()
 
         now = datetime.now(UTC)
         run_id = f"run_{uuid4().hex[:12]}"
@@ -110,3 +114,7 @@ class CreateRunService:
             created_at=run["created_at"],
         )
 
+    def _validate_llm_configuration_if_enabled(self) -> None:
+        if not LlmGenerationClient.is_enabled_from_env():
+            return
+        LlmGenerationClient.from_env()
