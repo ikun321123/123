@@ -14,6 +14,8 @@ import type {
   CardAction,
   CardActionHandler,
   CardActionState,
+  CardError,
+  CardType,
   ResourceCard,
   RunSnapshot,
 } from "@/src/lib/types";
@@ -38,6 +40,85 @@ function normalizeActionMessage(error: unknown) {
   return "Action unavailable right now.";
 }
 
+function sortCardsBySlotOrder(cards: ResourceCard[], slotOrder: string[]) {
+  if (!cards.length) {
+    return cards;
+  }
+
+  const orderIndex = new Map(slotOrder.map((slotKey, index) => [slotKey, index]));
+
+  return [...cards].sort((left, right) => {
+    const leftSlotIndex = orderIndex.get(left.slot_key ?? "");
+    const rightSlotIndex = orderIndex.get(right.slot_key ?? "");
+
+    if (leftSlotIndex !== undefined && rightSlotIndex !== undefined) {
+      return leftSlotIndex - rightSlotIndex;
+    }
+
+    if (leftSlotIndex !== undefined) {
+      return -1;
+    }
+
+    if (rightSlotIndex !== undefined) {
+      return 1;
+    }
+
+    return left.card_id.localeCompare(right.card_id);
+  });
+}
+
+function cardTitleForType(cardType: CardType) {
+  switch (cardType) {
+    case "learning_path":
+      return "Learning path";
+    case "concept_explainer":
+      return "Concept explainer";
+    case "knowledge_map":
+      return "Knowledge map";
+    case "practice_set":
+      return "Practice set";
+    case "code_demo":
+      return "Code demo";
+    case "extension_reading":
+      return "Extension reading";
+    case "project_brief":
+      return "Project brief";
+    case "media_asset":
+      return "Media asset";
+    default:
+      return cardType;
+  }
+}
+
+function buildFailedPlaceholderCard(
+  run: RunSnapshot,
+  stageId: string,
+  cardType: CardType,
+  slotKey: string,
+  error: CardError | null,
+): ResourceCard {
+  return {
+    card_id: `failed-placeholder:${slotKey}`,
+    run_id: run.run_id,
+    stage_id: stageId,
+    card_type: cardType,
+    slot_key: slotKey,
+    title: cardTitleForType(cardType),
+    subtitle: "This slot remains visible so you can retry it.",
+    status: "failed",
+    priority: "secondary",
+    default_expanded: false,
+    is_shell: true,
+    retryable: false,
+    error,
+    summary_tags: [],
+    citations: [],
+    source_snapshot_ids: [],
+    actions: [],
+    body: {},
+  };
+}
+
 export function LearningWorkspace({
   run,
   currentStageCards,
@@ -49,7 +130,33 @@ export function LearningWorkspace({
   const path = run?.learning_path;
   const currentStageLabel =
     path?.stages?.find((stage) => stage.stage_id === run?.current_stage)?.label ?? run?.current_stage ?? "Not started";
-  const stageCards = currentStageCards;
+  const currentStageId = run?.current_stage ?? null;
+  const stageSlotMap = currentStageId ? (run?.stage_slots?.[currentStageId] ?? {}) : {};
+  const stageSlotOrder = Object.values(stageSlotMap);
+  const stageCards = sortCardsBySlotOrder(currentStageCards, stageSlotOrder);
+  const failureMessage =
+    run?.failure?.message ?? run?.sidebar_summary?.failure?.message ?? "This slot failed before the card payload arrived.";
+  const stableStageCards =
+    run && currentStageId && stageSlotOrder.length
+      ? stageSlotOrder.map((slotKey) => {
+          const existingCard = stageCards.find((card) => card.slot_key === slotKey);
+          if (existingCard) {
+            return existingCard;
+          }
+
+          const matchingEntry = Object.entries(stageSlotMap).find(([, candidateSlotKey]) => candidateSlotKey === slotKey);
+          const cardType = matchingEntry?.[0] as CardType | undefined;
+          if (!cardType) {
+            return null;
+          }
+
+          return buildFailedPlaceholderCard(run, currentStageId, cardType, slotKey, {
+            code: "slot_unavailable",
+            message: failureMessage,
+            recover_hint: "Retry this card after the failed generation step is resolved.",
+          });
+        }).filter((card): card is ResourceCard => card !== null)
+      : stageCards;
 
   async function handleCardAction(card: ResourceCard, action: CardAction, retryOf?: string) {
     if (!run) {
@@ -76,7 +183,13 @@ export function LearningWorkspace({
         runId: run.run_id,
         stageId: card.stage_id,
         cardId: card.card_id,
-        action,
+        action: action.kind === "retry"
+          ? {
+              ...action,
+              action_id: `${card.card_id}-regenerate`,
+              kind: "regenerate_card",
+            }
+          : action,
       });
 
       setActionStates((current) => ({
@@ -131,8 +244,9 @@ export function LearningWorkspace({
   function renderActionShell(card: ResourceCard) {
     const cardActions = card.actions ?? [];
     const canRetryCard = card.retryable && card.error;
+    const canShowError = Boolean(card.error);
 
-    if (!cardActions.length && !canRetryCard) {
+    if (!cardActions.length && !canRetryCard && !canShowError) {
       return null;
     }
 
@@ -200,9 +314,11 @@ export function LearningWorkspace({
           );
         })}
 
-        {canRetryCard ? (
+        {canShowError ? (
           <div className={styles.errorSlot}>
-            <p className={styles.errorTitle}>This card failed to generate</p>
+            <p className={styles.errorTitle}>
+              {canRetryCard ? "This card failed to generate" : "This slot could not be generated"}
+            </p>
             <p className={styles.errorMessage}>{card.error?.message}</p>
             {card.error?.recover_hint ? <p className={styles.errorHint}>{card.error.recover_hint}</p> : null}
           </div>
@@ -259,9 +375,9 @@ export function LearningWorkspace({
           <p className={styles.stageHint}>The current stage now renders the full learning package instead of only two featured cards.</p>
         </div>
 
-        {stageCards.length ? (
+        {stableStageCards.length ? (
           <div className={styles.cardStack}>
-            {stageCards.map((card) => (
+            {stableStageCards.map((card) => (
               <div className={styles.cardWithActions} key={card.card_id}>
                 {renderStageCard(card)}
                 {renderActionShell(card)}

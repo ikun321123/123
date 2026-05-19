@@ -110,17 +110,22 @@ export default function HomePage() {
       message.event === "snapshot_frozen" ||
       message.event === "path_ready" ||
       message.event === "card_ready" ||
+      message.event === "card_failed" ||
       message.event === "card_regeneration_started" ||
+      message.event === "run_failed" ||
       message.event === "run_completed"
     ) {
       const nextSnapshot = await refreshRunSnapshot(runId);
 
       if (nextSnapshot.status === "cancelling") {
         setIsCancelling(true);
+      } else {
+        setIsCancelling(false);
       }
 
       if (isTerminalRunStatus(nextSnapshot.status) && nextSnapshot.status !== "cancelled") {
         closeRunStream();
+        setStreamState(`Closed: ${nextSnapshot.status}`);
       }
     }
   }

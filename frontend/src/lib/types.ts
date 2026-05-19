@@ -32,6 +32,19 @@ export interface CardAction {
   kind: string;
 }
 
+export interface FailureMetadata {
+  source?: string | null;
+  task_id?: string | null;
+  message?: string | null;
+  [key: string]: unknown;
+}
+
+export interface CardError {
+  code: string;
+  message: string;
+  recover_hint?: string;
+}
+
 export type CardActionVisualState = "idle" | "pending" | "error";
 
 export interface CardActionState {
@@ -55,17 +68,15 @@ export interface ResourceCard {
   run_id: string;
   stage_id: string;
   card_type: CardType;
+  slot_key?: string | null;
   title: string;
   subtitle?: string | null;
   status: CardStatus;
   priority: string;
   default_expanded: boolean;
+  is_shell?: boolean;
   retryable: boolean;
-  error: {
-    code: string;
-    message: string;
-    recover_hint?: string;
-  } | null;
+  error: CardError | null;
   summary_tags: string[];
   citations: Citation[];
   source_snapshot_ids: string[];
@@ -102,11 +113,14 @@ export interface RunSnapshot {
   } | null;
   learning_path?: LearningPath;
   cards_by_stage?: Record<string, ResourceCard[]>;
+  stage_slots?: Record<string, Record<string, string>>;
   sidebar_summary?: {
     input_summary?: string;
     latest_key_events?: string[];
+    failure?: FailureMetadata | null;
   };
   cancel_state?: string;
+  failure?: FailureMetadata | null;
 }
 
 export interface CreateRunPayload {

@@ -21,6 +21,7 @@ export function connectRunStream(
     "card_ready",
     "card_failed",
     "card_regeneration_started",
+    "run_failed",
     "run_completed",
     "run_cancelled",
     "heartbeat",
