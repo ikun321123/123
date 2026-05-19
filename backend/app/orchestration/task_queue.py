@@ -55,10 +55,12 @@ class TaskQueue:
 
     async def run_until_idle(self) -> None:
         while True:
+            self._finalize_blocked_tasks()
             await self._dispatch_ready_tasks()
             async with self._lock:
                 running = list(self._running.values())
             if not running:
+                self._finalize_blocked_tasks()
                 if not await self._has_pending_tasks():
                     return
                 await asyncio.sleep(0)
@@ -139,6 +141,24 @@ class TaskQueue:
             for run_id in self._all_run_ids()
             for task in self._task_repository.list_by_run(run_id)
         )
+
+    def _finalize_blocked_tasks(self) -> None:
+        changed = True
+        while changed:
+            changed = False
+            for run_id in self._all_run_ids():
+                for task in self._task_repository.list_by_run(run_id):
+                    if task.status != "queued":
+                        continue
+                    blocked_status = self._blocked_dependency_status(task)
+                    if blocked_status is None:
+                        continue
+                    task.status = blocked_status
+                    task.error = {
+                        "message": "Task became unrunnable because a dependency did not succeed."
+                    }
+                    self._task_repository.save(task)
+                    changed = True
 
     def _all_run_ids(self) -> list[str]:
         return [run["run_id"] for run in self._run_repository.list_all()]
@@ -227,3 +247,14 @@ class TaskQueue:
         current = self._task_repository.get(task.task_id) or task
         current.status = "cancelled"
         self._task_repository.save(current)
+
+    def _blocked_dependency_status(self, task: QueueTask) -> str | None:
+        for dependency_id in task.depends_on:
+            dependency = self._task_repository.get(dependency_id)
+            if dependency is None:
+                continue
+            if dependency.status == "cancelled":
+                return "cancelled"
+            if dependency.status in {"failed", "timed_out"}:
+                return "failed"
+        return None

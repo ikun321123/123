@@ -85,9 +85,15 @@ class RunEventsReaderAdapter:
 
 
 class RunCancellationHandlerAdapter:
-    def __init__(self, run_repository: InMemoryRunRepository, event_repository: InMemoryEventRepository) -> None:
+    def __init__(
+        self,
+        run_repository: InMemoryRunRepository,
+        event_repository: InMemoryEventRepository,
+        task_queue: TaskQueue,
+    ) -> None:
         self._run_repository = run_repository
         self._event_repository = event_repository
+        self._task_queue = task_queue
 
     async def cancel_run(self, run_id: str) -> dict[str, Any]:
         run = self._run_repository.get_model_by_run_id(run_id)
@@ -136,9 +142,9 @@ class RunCancellationHandlerAdapter:
             }
         )
 
+        await self._task_queue.cancel_run(run_id)
+        run = self._run_repository.get_model_by_run_id(run_id) or run
         cancelled_at = datetime.now(UTC).isoformat()
-        run.status = "cancelled"
-        run.cancel_state = "cancelled"
         run.updated_at = cancelled_at
         run.append_sidebar_event("Run cancelled")
         self._run_repository.save(run)
@@ -154,7 +160,7 @@ class RunCancellationHandlerAdapter:
         )
         return {
             "run_id": run.run_id,
-            "status": "cancelling",
+            "status": "cancelled",
             "current_stage": run.current_stage,
             "message": "Cancellation requested.",
         }
@@ -302,6 +308,7 @@ class DependencyContainer:
         self.task_worker = TaskWorker(
             run_repository=self.run_repository,
             retrieval_snapshot_repository=self.retrieval_snapshot_repository,
+            retrieval_client=self.retrieval_client,
             llm_generation_client=self.llm_generation_client,
             quality_check_client=self.quality_check_client,
         )
@@ -317,6 +324,9 @@ class DependencyContainer:
             generation_agent_client=self.generation_agent_client,
             retrieval_client=self.retrieval_client,
             quality_check_client=self.quality_check_client,
+            task_queue=self.task_queue,
+            task_repository=self.task_repository,
+            retrieval_snapshot_repository=self.retrieval_snapshot_repository,
         )
 
     def create_run_service(self) -> CreateRunService:
@@ -335,7 +345,11 @@ class DependencyContainer:
         return RunEventsReaderAdapter(self.event_repository)
 
     def create_run_cancellation_handler(self) -> RunCancellationHandlerAdapter:
-        return RunCancellationHandlerAdapter(self.run_repository, self.event_repository)
+        return RunCancellationHandlerAdapter(
+            self.run_repository,
+            self.event_repository,
+            self.task_queue,
+        )
 
     def create_run_card_regeneration_handler(self) -> RunCardRegenerationHandlerAdapter:
         return RunCardRegenerationHandlerAdapter(self.orchestrator)

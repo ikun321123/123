@@ -7,6 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.application.create_run_service import CreateRunCommand
+from app.dependencies import DependencyContainer
 from app.domain.models import Run
 from app.domain.models.task import QueueTask
 from app.orchestration.task_queue import TaskQueue
@@ -303,6 +305,98 @@ class TestTaskQueue(unittest.IsolatedAsyncioTestCase):
         assert task is not None
         self.assertEqual(task.status, "cancelled")
         self.assertEqual(worker.writebacks, [])
+
+    async def test_failed_dependency_marks_descendant_terminal_and_drain_finishes(self) -> None:
+        worker = _FakeWorker()
+        task_repository = InMemoryTaskRepository(
+            [
+                _make_task(
+                    "core_failed",
+                    "run_1",
+                    task_type="generate_core_card_task",
+                    status="failed",
+                ),
+                _make_task(
+                    "quality_waiting",
+                    "run_1",
+                    task_type="quality_check_task",
+                    depends_on=["core_failed"],
+                    created_at="2026-05-19T00:00:01+00:00",
+                ),
+            ]
+        )
+        run_repository = InMemoryRunRepository([_make_run("run_1")])
+        queue = TaskQueue(
+            task_repository=task_repository,
+            run_repository=run_repository,
+            worker=worker,
+            max_concurrency=1,
+        )
+
+        await asyncio.wait_for(queue.run_until_idle(), timeout=0.5)
+
+        blocked_task = task_repository.get("quality_waiting")
+        self.assertIsNotNone(blocked_task)
+        assert blocked_task is not None
+        self.assertEqual(blocked_task.status, "failed")
+        self.assertEqual(worker.started, [])
+
+    async def test_runtime_orchestrator_path_dispatches_through_task_queue(self) -> None:
+        container = DependencyContainer()
+        executed: list[str] = []
+        original_execute = container.task_worker.execute
+
+        async def recording_execute(task: QueueTask) -> dict[str, object]:
+            executed.append(task.task_type)
+            return await original_execute(task)
+
+        container.task_worker.execute = recording_execute  # type: ignore[method-assign]
+        service = container.create_run_service()
+        result = service.execute(
+            CreateRunCommand(
+                user_input="I need a study pack for trees and graphs.",
+                goal_type="final-exam",
+                time_budget="7_days",
+                preferred_resource_style=["explanation", "quiz", "code-demo", "learning-path"],
+                course_scope=["tree", "graph"],
+                idempotency_key="queue-runtime-001",
+            )
+        )
+
+        await container.orchestrator.advance_run(result.run_id)
+
+        run = container.run_repository.get_by_run_id(result.run_id)
+        self.assertIsNotNone(run)
+        assert run is not None
+        self.assertEqual(run["status"], "completed")
+        self.assertIn("freeze_snapshot_task", executed)
+        self.assertIn("planning_task", executed)
+        self.assertIn("quality_check_task", executed)
+        self.assertTrue(any(task_type == "generate_core_card_task" for task_type in executed))
+        self.assertTrue(any(task_type == "generate_extended_card_task" for task_type in executed))
+
+    async def test_runtime_cancellation_adapter_marks_queue_tasks_cancelled(self) -> None:
+        container = DependencyContainer()
+        container.task_repository.save(
+            _make_task(
+                "queued_cancel_me",
+                "run_cancel_1",
+                task_type="planning_task",
+            )
+        )
+        container.run_repository.save(_make_run("run_cancel_1"))
+
+        response = await container.create_run_cancellation_handler().cancel_run("run_cancel_1")
+
+        task = container.task_repository.get("queued_cancel_me")
+        run = container.run_repository.get_by_run_id("run_cancel_1")
+        self.assertIsNotNone(task)
+        self.assertIsNotNone(run)
+        assert task is not None
+        assert run is not None
+        self.assertEqual(response["status"], "cancelled")
+        self.assertEqual(task.status, "cancelled")
+        self.assertEqual(run["cancel_state"], "cancelled")
 
 
 if __name__ == "__main__":

@@ -4,9 +4,11 @@ import asyncio
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from app.domain.models import ResourceCard, RetrievalSnapshot
+from app.domain.models import QueueTask, ResourceCard, RetrievalSnapshot
 from app.integrations.quality_check_client import QualityCheckClient
 from app.integrations.retrieval_client import RetrievalInsufficientGroundingError
+from app.persistence.retrieval_snapshot_repository import InMemoryRetrievalSnapshotRepository
+from app.persistence.task_repository import InMemoryTaskRepository
 
 
 UTC = timezone.utc
@@ -22,6 +24,9 @@ class DemoRunOrchestrator:
         generation_agent_client=None,
         planning_agent_client=None,
         quality_check_client: QualityCheckClient | None = None,
+        task_queue=None,
+        task_repository: InMemoryTaskRepository | None = None,
+        retrieval_snapshot_repository: InMemoryRetrievalSnapshotRepository | None = None,
     ) -> None:
         self._run_repository = run_repository
         self._event_repository = event_repository
@@ -29,8 +34,15 @@ class DemoRunOrchestrator:
         self._generation_agent_client = generation_agent_client
         self._planning_agent_client = planning_agent_client
         self._quality_check_client = quality_check_client
+        self._task_queue = task_queue
+        self._task_repository = task_repository
+        self._retrieval_snapshot_repository = retrieval_snapshot_repository
 
     async def advance_run(self, run_id: str) -> None:
+        if self._task_queue is not None and self._task_repository is not None:
+            await self._advance_run_via_queue(run_id)
+            return
+
         run = self._get_active_run(run_id)
         if run is None:
             return
@@ -226,6 +238,9 @@ class DemoRunOrchestrator:
             return
 
     async def regenerate_card(self, run_id: str, card_id: str, *, stage_id: str | None = None) -> dict[str, str] | None:
+        if self._task_queue is not None and self._task_repository is not None:
+            return await self._regenerate_card_via_queue(run_id, card_id, stage_id=stage_id)
+
         run = self._get_active_run(run_id)
         if run is None:
             return None
@@ -290,6 +305,10 @@ class DemoRunOrchestrator:
         }
 
     async def regenerate_stage_from_followup(self, run_id: str, *, message: str) -> None:
+        if self._task_queue is not None and self._task_repository is not None:
+            await self._regenerate_stage_from_followup_via_queue(run_id, message=message)
+            return
+
         run = self._run_repository.get_model_by_run_id(run_id)
         if run is None:
             return
@@ -329,6 +348,388 @@ class DemoRunOrchestrator:
             completed_message="Followup update complete.",
             completed_sidebar_event="Followup applied",
         )
+
+    async def _advance_run_via_queue(self, run_id: str) -> None:
+        run = self._get_active_run(run_id)
+        if run is None:
+            return
+
+        stage_id = run.current_stage
+        now = datetime.now(UTC).isoformat()
+        run.status = "streaming"
+        run.updated_at = now
+        run.append_sidebar_event("Profile analysis started")
+        self._run_repository.save(run)
+        self._append_event(
+            run_id,
+            "run_status",
+            "system",
+            {"status": "streaming", "current_stage": stage_id, "message": "Preparing your learning package."},
+            now,
+        )
+        await asyncio.sleep(0.35)
+
+        run = self._get_active_run(run_id)
+        if run is None:
+            return
+        now = datetime.now(UTC).isoformat()
+        run.updated_at = now
+        run.append_sidebar_event("Learner profile ready")
+        self._run_repository.save(run)
+        self._append_event(
+            run_id,
+            "profile_ready",
+            "profile_stage",
+            {
+                "message": "Learner profile prepared.",
+                "learner_profile": run.learner_profile,
+            },
+            now,
+        )
+        await asyncio.sleep(0.35)
+
+        snapshot_task_id = f"task_snapshot_{run.run_id}_{run.generation_revision}"
+        self._save_task(
+            QueueTask(
+                task_id=snapshot_task_id,
+                run_id=run.run_id,
+                task_type="freeze_snapshot_task",
+                stage_id=stage_id,
+                target_card_type=None,
+                generation_revision=run.generation_revision,
+                snapshot_id=None,
+                max_attempts=1,
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        await self._task_queue.run_until_idle()
+
+        run = self._get_active_run(run_id)
+        if run is None or run.retrieval_snapshot_summary is None:
+            return
+        snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
+        now = datetime.now(UTC).isoformat()
+        run.updated_at = now
+        run.append_sidebar_event("Knowledge snapshot frozen")
+        self._run_repository.save(run)
+        self._append_event(
+            run_id,
+            "snapshot_frozen",
+            "retrieval_stage",
+            {
+                "message": "Snapshot locked for this learning run.",
+                "snapshot_id": snapshot_summary["snapshot_id"],
+                "knowledge_version": snapshot_summary["knowledge_version"],
+                "unit_count": snapshot_summary["unit_count"],
+            },
+            now,
+        )
+        await asyncio.sleep(0.35)
+
+        plan_task_id = f"task_plan_{run.run_id}_{run.generation_revision}"
+        self._save_task(
+            QueueTask(
+                task_id=plan_task_id,
+                run_id=run.run_id,
+                task_type="planning_task",
+                stage_id=stage_id,
+                target_card_type=None,
+                generation_revision=run.generation_revision,
+                snapshot_id=snapshot_summary["snapshot_id"],
+                max_attempts=1,
+                depends_on=[snapshot_task_id],
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        await self._task_queue.run_until_idle()
+
+        run = self._get_active_run(run_id)
+        if run is None:
+            return
+        plan_task = self._task_repository.get(plan_task_id)
+        if plan_task is not None and plan_task.status == "failed":
+            run.status = "failed"
+            run.updated_at = datetime.now(UTC).isoformat()
+            run.learning_path = None
+            run.append_sidebar_event("Planning failed: insufficient grounded retrieval")
+            self._run_repository.save(run)
+            self._append_event(
+                run_id,
+                "run_failed",
+                "planning_stage",
+                {
+                    "message": str(plan_task.error),
+                    "status": "failed",
+                    "current_stage": stage_id,
+                },
+                run.updated_at,
+            )
+            if plan_task.error and "grounded" in str(plan_task.error).lower():
+                raise RetrievalInsufficientGroundingError(str(plan_task.error))
+            return
+
+        now = datetime.now(UTC).isoformat()
+        run.updated_at = now
+        run.append_sidebar_event("Stage plan generated")
+        self._run_repository.save(run)
+        self._append_event(
+            run_id,
+            "path_ready",
+            "planning_stage",
+            {
+                "message": "Learning path generated.",
+                "learning_path": run.learning_path,
+            },
+            now,
+        )
+        await asyncio.sleep(0.35)
+
+        core_dependencies = [plan_task_id]
+        for card_type in ("learning_path", "concept_explainer", "knowledge_map", "practice_set", "code_demo"):
+            self._save_task(
+                QueueTask(
+                    task_id=f"task_core_{card_type}_{run.run_id}_{run.generation_revision}",
+                    run_id=run.run_id,
+                    task_type="generate_core_card_task",
+                    stage_id=stage_id,
+                    target_card_type=card_type,
+                    generation_revision=run.generation_revision,
+                    snapshot_id=snapshot_summary["snapshot_id"],
+                    max_attempts=1,
+                    depends_on=list(core_dependencies),
+                    payload={"target_card_type": card_type},
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+        for card_type in ("extension_reading", "project_brief", "media_asset"):
+            self._save_task(
+                QueueTask(
+                    task_id=f"task_extended_{card_type}_{run.run_id}_{run.generation_revision}",
+                    run_id=run.run_id,
+                    task_type="generate_extended_card_task",
+                    stage_id=stage_id,
+                    target_card_type=card_type,
+                    generation_revision=run.generation_revision,
+                    snapshot_id=snapshot_summary["snapshot_id"],
+                    max_attempts=1,
+                    depends_on=list(core_dependencies),
+                    payload={"target_card_type": card_type},
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+
+        quality_task_id = f"task_quality_{run.run_id}_{run.generation_revision}"
+        self._save_task(
+            QueueTask(
+                task_id=quality_task_id,
+                run_id=run.run_id,
+                task_type="quality_check_task",
+                stage_id=stage_id,
+                target_card_type=None,
+                generation_revision=run.generation_revision,
+                snapshot_id=snapshot_summary["snapshot_id"],
+                max_attempts=1,
+                depends_on=[
+                    f"task_core_{card_type}_{run.run_id}_{run.generation_revision}"
+                    for card_type in ("learning_path", "concept_explainer", "knowledge_map", "practice_set", "code_demo")
+                ],
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        await self._task_queue.run_until_idle()
+
+        run = self._get_active_run(run_id)
+        if run is None:
+            return
+        for card in run.cards_by_stage.get(stage_id, []):
+            self._append_event(
+                run_id,
+                "card_ready",
+                "card_generation_stage",
+                {
+                    "stage_id": stage_id,
+                    "card": card.to_dict(),
+                },
+                now,
+            )
+        await asyncio.sleep(0.2)
+
+        quality_task = self._task_repository.get(quality_task_id)
+        if quality_task is not None and quality_task.status != "succeeded":
+            if not self._complete_run_if_quality_checks_pass(
+                run,
+                completed_message="Learning package complete.",
+                completed_sidebar_event="Learning package ready",
+            ):
+                return
+            return
+
+        run = self._get_active_run(run_id)
+        if run is None:
+            return
+        self._complete_run_if_quality_checks_pass(
+            run,
+            completed_message="Learning package complete.",
+            completed_sidebar_event="Learning package ready",
+        )
+
+    async def _regenerate_card_via_queue(
+        self,
+        run_id: str,
+        card_id: str,
+        *,
+        stage_id: str | None = None,
+    ) -> dict[str, str] | None:
+        run = self._get_active_run(run_id)
+        if run is None:
+            return None
+
+        target_card, target_stage_id = self._find_card(run, card_id, stage_id=stage_id)
+        if target_card is None or target_stage_id is None:
+            return None
+
+        now = datetime.now(UTC).isoformat()
+        target_card.status = "streaming"
+        target_card.error = None
+        run.updated_at = now
+        run.append_sidebar_event(f"Refreshing card: {target_card.title}")
+        self._run_repository.save(run)
+        self._append_event(
+            run_id,
+            "card_regeneration_started",
+            "card_generation_stage",
+            {
+                "stage_id": target_stage_id,
+                "card_id": target_card.card_id,
+                "message": "Refreshing this card.",
+            },
+            now,
+        )
+        await asyncio.sleep(0.3)
+
+        snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
+        task_id = f"task_regenerate_{target_card.card_type}_{run.run_id}_{run.generation_revision}"
+        self._save_task(
+            QueueTask(
+                task_id=task_id,
+                run_id=run.run_id,
+                task_type="regenerate_card_task",
+                stage_id=target_stage_id,
+                target_card_type=str(target_card.card_type),
+                generation_revision=run.generation_revision,
+                snapshot_id=snapshot_summary.get("snapshot_id"),
+                max_attempts=1,
+                payload={"target_card_type": str(target_card.card_type)},
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        await self._task_queue.run_until_idle()
+
+        run = self._get_active_run(run_id)
+        if run is None:
+            return None
+        refreshed_card, target_stage_id = self._find_card(run, card_id, stage_id=stage_id)
+        if refreshed_card is None or target_stage_id is None:
+            return None
+
+        run.updated_at = datetime.now(UTC).isoformat()
+        run.append_sidebar_event(f"Card refreshed: {refreshed_card.title}")
+        self._run_repository.save(run)
+        self._append_event(
+            run_id,
+            "card_ready",
+            "card_generation_stage",
+            {
+                "stage_id": target_stage_id,
+                "card": refreshed_card.to_dict(),
+                "message": "Card refreshed.",
+            },
+            run.updated_at,
+        )
+        return {
+            "run_id": run_id,
+            "card_id": refreshed_card.card_id,
+            "stage_id": target_stage_id,
+            "status": "accepted",
+            "message": "card regeneration started",
+            "updated_at": run.updated_at,
+        }
+
+    async def _regenerate_stage_from_followup_via_queue(self, run_id: str, *, message: str) -> None:
+        run = self._run_repository.get_model_by_run_id(run_id)
+        if run is None:
+            return
+
+        stage_id = run.current_stage
+        now = datetime.now(UTC).isoformat()
+        run.updated_at = now
+        run.append_sidebar_event("Applying followup to current stage")
+        self._run_repository.save(run)
+
+        snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
+        task_id = f"task_followup_{run.run_id}_{run.generation_revision}"
+        self._save_task(
+            QueueTask(
+                task_id=task_id,
+                run_id=run.run_id,
+                task_type="followup_replan_task",
+                stage_id=stage_id,
+                target_card_type=None,
+                generation_revision=run.generation_revision,
+                snapshot_id=snapshot_summary.get("snapshot_id"),
+                max_attempts=1,
+                payload={"followup_message": message},
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        await self._task_queue.run_until_idle()
+
+        run = self._run_repository.get_model_by_run_id(run_id)
+        if run is None:
+            return
+        run.status = "completed"
+        run.updated_at = datetime.now(UTC).isoformat()
+        run.append_sidebar_event("Followup applied")
+        self._run_repository.save(run)
+
+        for card in run.cards_by_stage.get(stage_id, []):
+            self._append_event(
+                run_id,
+                "card_ready",
+                "card_generation_stage",
+                {
+                    "stage_id": stage_id,
+                    "card": card.to_dict(),
+                    "message": "Followup refreshed card.",
+                },
+                run.updated_at,
+            )
+
+        self._complete_run_if_quality_checks_pass(
+            run,
+            completed_message="Followup update complete.",
+            completed_sidebar_event="Followup applied",
+        )
+
+    def _save_task(self, task: QueueTask) -> QueueTask:
+        assert self._task_repository is not None
+        duplicate = self._task_repository.find_duplicate(
+            run_id=task.run_id,
+            generation_revision=task.generation_revision,
+            stage_id=task.stage_id,
+            task_type=task.task_type,
+            target_card_type=task.target_card_type,
+        )
+        if duplicate is not None:
+            return duplicate
+        return self._task_repository.save(task)
 
     def _build_initial_cards(self, run_id: str, stage_id: str, retrieval_snapshot_summary: dict) -> list[ResourceCard]:
         snapshot_id = retrieval_snapshot_summary.get("snapshot_id", "")
