@@ -15,6 +15,11 @@ class InMemoryTaskRepository:
 
     def save(self, task: QueueTask | Mapping[str, Any]) -> QueueTask:
         model = self._coerce_task(task)
+        previous = self._tasks.get(model.task_id)
+        if previous is not None:
+            old_key = self._dedupe_key(previous)
+            if old_key != self._dedupe_key(model):
+                self._dedupe_index.pop(old_key, None)
         self._tasks[model.task_id] = model
         self._dedupe_index[self._dedupe_key(model)] = model.task_id
         return QueueTask.from_mapping(model.to_dict())

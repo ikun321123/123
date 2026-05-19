@@ -14,6 +14,15 @@ TaskStatus = Literal[
     "timed_out",
 ]
 
+VALID_TASK_STATUSES = {
+    "queued",
+    "running",
+    "succeeded",
+    "failed",
+    "cancelled",
+    "timed_out",
+}
+
 
 @dataclass(slots=True)
 class QueueTask:
@@ -24,7 +33,7 @@ class QueueTask:
     target_card_type: str | None
     generation_revision: int
     snapshot_id: str | None
-    status: TaskStatus | str = "queued"
+    status: TaskStatus = "queued"
     attempt: int = 0
     max_attempts: int = 1
     depends_on: list[str] = field(default_factory=list)
@@ -33,6 +42,9 @@ class QueueTask:
     error: dict[str, Any] | str | None = None
     created_at: str = ""
     updated_at: str = ""
+
+    def __post_init__(self) -> None:
+        self.status = self._validate_status(self.status)
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> "QueueTask":
@@ -74,3 +86,9 @@ class QueueTask:
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
+
+    @staticmethod
+    def _validate_status(status: str) -> TaskStatus:
+        if status not in VALID_TASK_STATUSES:
+            raise ValueError(f"Unknown task status: {status}")
+        return status

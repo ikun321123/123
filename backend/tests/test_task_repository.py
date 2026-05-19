@@ -91,6 +91,109 @@ class TestTaskRepository(unittest.TestCase):
         self.assertIsNotNone(duplicate)
         self.assertEqual(duplicate.task_id, "task_1")
 
+    def test_resave_removes_stale_dedupe_key(self) -> None:
+        repo = InMemoryTaskRepository()
+        repo.save(
+            QueueTask(
+                task_id="task_1",
+                run_id="run_1",
+                task_type="generate_card_task",
+                stage_id="stage_2_deepen",
+                target_card_type="practice_set",
+                generation_revision=2,
+                snapshot_id="snapshot_b",
+                status="queued",
+                attempt=0,
+                max_attempts=2,
+                depends_on=[],
+                payload={},
+                result=None,
+                error=None,
+                created_at="t1",
+                updated_at="t1",
+            )
+        )
+        repo.save(
+            QueueTask(
+                task_id="task_1",
+                run_id="run_1",
+                task_type="generate_card_task",
+                stage_id="stage_2_deepen",
+                target_card_type="practice_set",
+                generation_revision=3,
+                snapshot_id="snapshot_c",
+                status="queued",
+                attempt=0,
+                max_attempts=2,
+                depends_on=[],
+                payload={},
+                result=None,
+                error=None,
+                created_at="t2",
+                updated_at="t2",
+            )
+        )
+
+        old_duplicate = repo.find_duplicate(
+            run_id="run_1",
+            generation_revision=2,
+            stage_id="stage_2_deepen",
+            task_type="generate_card_task",
+            target_card_type="practice_set",
+        )
+        new_duplicate = repo.find_duplicate(
+            run_id="run_1",
+            generation_revision=3,
+            stage_id="stage_2_deepen",
+            task_type="generate_card_task",
+            target_card_type="practice_set",
+        )
+
+        self.assertIsNone(old_duplicate)
+        self.assertIsNotNone(new_duplicate)
+        self.assertEqual(new_duplicate.task_id, "task_1")
+
+    def test_list_runnable_tasks_excludes_missing_dependency(self) -> None:
+        repo = InMemoryTaskRepository()
+        repo.save(
+            QueueTask(
+                task_id="plan_1",
+                run_id="run_1",
+                task_type="planning_task",
+                stage_id="stage_1_foundation",
+                target_card_type=None,
+                generation_revision=1,
+                snapshot_id="snapshot_a",
+                status="queued",
+                attempt=0,
+                max_attempts=2,
+                depends_on=["missing_task"],
+                payload={},
+                result=None,
+                error=None,
+                created_at="t1",
+                updated_at="t1",
+            )
+        )
+
+        runnable = repo.list_runnable_tasks(limit=10)
+        self.assertEqual(runnable, [])
+
+    def test_from_mapping_rejects_unknown_status(self) -> None:
+        with self.assertRaises(ValueError):
+            QueueTask.from_mapping(
+                {
+                    "task_id": "task_1",
+                    "run_id": "run_1",
+                    "task_type": "planning_task",
+                    "stage_id": "stage_1_foundation",
+                    "target_card_type": None,
+                    "generation_revision": 1,
+                    "snapshot_id": "snapshot_a",
+                    "status": "mystery_status",
+                }
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
