@@ -48,12 +48,13 @@ class Run:
             card if isinstance(card, ResourceCard) else ResourceCard.from_mapping(card)
             for card in cards
         ]
-        slot_map = self.stage_slots.setdefault(stage_id, {})
+        slot_map: dict[str, str] = {}
         for card in stage_cards:
             slot_key = self._slot_key_for(stage_id, str(card.card_type), card.slot_key)
             card.slot_key = slot_key
             slot_map[str(card.card_type)] = slot_key
         self.cards_by_stage[stage_id] = stage_cards
+        self.stage_slots[stage_id] = slot_map
 
     def upsert_card_for_stage_slot(
         self,

@@ -3,7 +3,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Iterable, Mapping
 
-from app.domain.models import Run, RunEvent
+from app.domain.models import ResourceCard, Run, RunEvent
 
 
 class InMemoryRunRepository:
@@ -94,8 +94,16 @@ class InMemoryRunRepository:
             return False
         if not run.revision_matches(generation_revision):
             return False
+        if isinstance(card, ResourceCard):
+            model_card = ResourceCard.from_mapping(card.to_dict())
+        elif isinstance(card, Mapping):
+            model_card = ResourceCard.from_mapping(deepcopy(dict(card)))
+        else:
+            return False
+        if str(model_card.card_type) != card_type:
+            return False
 
-        run.upsert_card_for_stage_slot(stage_id, card_type, card)
+        run.upsert_card_for_stage_slot(stage_id, card_type, model_card)
         if updated_at is not None:
             run.updated_at = updated_at
         return True

@@ -47,6 +47,66 @@ class TestRunRevisionFence(unittest.TestCase):
             "stage_1_foundation:concept_explainer",
         )
 
+    def test_set_cards_for_stage_rebuilds_slot_metadata_for_full_stage_replacement(self) -> None:
+        run = Run(
+            run_id="run_1",
+            status="streaming",
+            current_stage="stage_1_foundation",
+            learner_profile={},
+            learning_path={},
+            cards_by_stage={
+                "stage_1_foundation": [
+                    ResourceCard(
+                        card_id="card-1",
+                        run_id="run_1",
+                        stage_id="stage_1_foundation",
+                        card_type="concept_explainer",
+                        title="Concept",
+                        slot_key="stage_1_foundation:concept_explainer",
+                    ),
+                    ResourceCard(
+                        card_id="card-2",
+                        run_id="run_1",
+                        stage_id="stage_1_foundation",
+                        card_type="practice_set",
+                        title="Practice",
+                        slot_key="stage_1_foundation:practice_set",
+                    ),
+                ]
+            },
+            stage_slots={
+                "stage_1_foundation": {
+                    "concept_explainer": "stage_1_foundation:concept_explainer",
+                    "practice_set": "stage_1_foundation:practice_set",
+                }
+            },
+            sidebar_summary={},
+            timeouts={},
+            generation_revision=2,
+            created_at="t1",
+            updated_at="t1",
+        )
+
+        run.set_cards_for_stage(
+            "stage_1_foundation",
+            [
+                ResourceCard(
+                    card_id="card-3",
+                    run_id="run_1",
+                    stage_id="stage_1_foundation",
+                    card_type="knowledge_map",
+                    title="Knowledge map",
+                )
+            ],
+        )
+
+        self.assertEqual(
+            list(run.stage_slots["stage_1_foundation"].keys()),
+            ["knowledge_map"],
+        )
+        self.assertNotIn("practice_set", run.stage_slots["stage_1_foundation"])
+        self.assertEqual(len(run.cards_by_stage["stage_1_foundation"]), 1)
+
     def test_slot_upsert_rejects_stale_revision_and_preserves_sibling_slots(self) -> None:
         repo = InMemoryRunRepository(
             [
@@ -143,6 +203,48 @@ class TestRunRevisionFence(unittest.TestCase):
         self.assertEqual(concept_card.status, "failed")
         self.assertEqual(saved.stage_slots["stage_1_foundation"]["concept_explainer"], concept_card.slot_key)
         self.assertEqual(saved.updated_at, "t3")
+
+    def test_slot_upsert_rejects_mismatched_card_identity(self) -> None:
+        repo = InMemoryRunRepository(
+            [
+                Run(
+                    run_id="run_1",
+                    status="streaming",
+                    current_stage="stage_1_foundation",
+                    learner_profile={},
+                    learning_path={},
+                    cards_by_stage={},
+                    sidebar_summary={},
+                    timeouts={},
+                    generation_revision=2,
+                    created_at="t1",
+                    updated_at="t1",
+                )
+            ]
+        )
+
+        accepted = repo.upsert_card_for_slot(
+            run_id="run_1",
+            stage_id="stage_1_foundation",
+            card_type="concept_explainer",
+            generation_revision=2,
+            card=ResourceCard(
+                card_id="card-1",
+                run_id="run_1",
+                stage_id="stage_1_foundation",
+                card_type="practice_set",
+                title="Wrong identity",
+            ),
+            updated_at="t2",
+        )
+
+        self.assertFalse(accepted)
+        saved = repo.get_model_by_run_id("run_1")
+        self.assertIsNotNone(saved)
+        assert saved is not None
+        self.assertEqual(saved.cards_by_stage.get("stage_1_foundation", []), [])
+        self.assertEqual(saved.stage_slots.get("stage_1_foundation", {}), {})
+        self.assertEqual(saved.updated_at, "t1")
 
     def test_mark_terminal_status_preserves_existing_cards(self) -> None:
         repo = InMemoryRunRepository(
