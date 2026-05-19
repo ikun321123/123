@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.domain.models.task import QueueTask
+from app.persistence.task_repository import InMemoryTaskRepository
+
+
+class TestTaskRepository(unittest.TestCase):
+    def test_list_runnable_tasks_filters_by_dependency_and_revision(self) -> None:
+        repo = InMemoryTaskRepository()
+        repo.save(
+            QueueTask(
+                task_id="snapshot_1",
+                run_id="run_1",
+                task_type="freeze_snapshot_task",
+                stage_id="stage_1_foundation",
+                target_card_type=None,
+                generation_revision=1,
+                snapshot_id="snapshot_a",
+                status="succeeded",
+                attempt=1,
+                max_attempts=1,
+                depends_on=[],
+                payload={},
+                result={"snapshot_id": "snapshot_a"},
+                error=None,
+                created_at="t1",
+                updated_at="t1",
+            )
+        )
+        repo.save(
+            QueueTask(
+                task_id="plan_1",
+                run_id="run_1",
+                task_type="planning_task",
+                stage_id="stage_1_foundation",
+                target_card_type=None,
+                generation_revision=1,
+                snapshot_id="snapshot_a",
+                status="queued",
+                attempt=0,
+                max_attempts=2,
+                depends_on=["snapshot_1"],
+                payload={},
+                result=None,
+                error=None,
+                created_at="t1",
+                updated_at="t1",
+            )
+        )
+
+        runnable = repo.list_runnable_tasks(limit=10)
+        self.assertEqual([task.task_id for task in runnable], ["plan_1"])
+
+    def test_find_duplicate_returns_matching_task(self) -> None:
+        repo = InMemoryTaskRepository()
+        task = QueueTask(
+            task_id="task_1",
+            run_id="run_1",
+            task_type="generate_card_task",
+            stage_id="stage_2_deepen",
+            target_card_type="practice_set",
+            generation_revision=2,
+            snapshot_id="snapshot_b",
+            status="queued",
+            attempt=0,
+            max_attempts=2,
+            depends_on=[],
+            payload={"topic": "graphs"},
+            result=None,
+            error=None,
+            created_at="t1",
+            updated_at="t1",
+        )
+
+        repo.save(task)
+
+        duplicate = repo.find_duplicate(
+            run_id="run_1",
+            generation_revision=2,
+            stage_id="stage_2_deepen",
+            task_type="generate_card_task",
+            target_card_type="practice_set",
+        )
+
+        self.assertIsNotNone(duplicate)
+        self.assertEqual(duplicate.task_id, "task_1")
+
+
+if __name__ == "__main__":
+    unittest.main()
