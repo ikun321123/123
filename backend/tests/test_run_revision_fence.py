@@ -11,26 +11,41 @@ from app.persistence.in_memory import InMemoryRunRepository
 
 
 class TestRunRevisionFence(unittest.TestCase):
-    def test_stale_revision_card_result_is_rejected(self) -> None:
+    def test_set_cards_for_stage_assigns_default_slot_identity_to_stored_cards(self) -> None:
         run = Run(
             run_id="run_1",
             status="streaming",
             current_stage="stage_1_foundation",
             learner_profile={},
             learning_path={},
-            cards_by_stage={"stage_1_foundation": []},
+            cards_by_stage={},
             sidebar_summary={},
             timeouts={},
+            generation_revision=2,
             created_at="t1",
             updated_at="t1",
         )
-        run.sidebar_summary["generation_revision"] = 2
 
-        accepted = run.sidebar_summary.get("generation_revision") == 2
-        rejected = 1 != run.sidebar_summary.get("generation_revision")
+        run.set_cards_for_stage(
+            "stage_1_foundation",
+            [
+                ResourceCard(
+                    card_id="card-1",
+                    run_id="run_1",
+                    stage_id="stage_1_foundation",
+                    card_type="concept_explainer",
+                    title="Concept",
+                    status="pending",
+                )
+            ],
+        )
 
-        self.assertTrue(accepted)
-        self.assertTrue(rejected)
+        stored_card = run.cards_by_stage["stage_1_foundation"][0]
+        self.assertEqual(stored_card.slot_key, "stage_1_foundation:concept_explainer")
+        self.assertEqual(
+            run.stage_slots["stage_1_foundation"]["concept_explainer"],
+            "stage_1_foundation:concept_explainer",
+        )
 
     def test_slot_upsert_rejects_stale_revision_and_preserves_sibling_slots(self) -> None:
         repo = InMemoryRunRepository(
@@ -94,6 +109,7 @@ class TestRunRevisionFence(unittest.TestCase):
         assert after_stale is not None
         self.assertEqual(len(after_stale.cards_by_stage["stage_1_foundation"]), 1)
         self.assertEqual(after_stale.cards_by_stage["stage_1_foundation"][0].card_type, "practice_set")
+        self.assertEqual(after_stale.updated_at, "t1")
 
         fresh_write = repo.upsert_card_for_slot(
             run_id="run_1",
@@ -107,6 +123,7 @@ class TestRunRevisionFence(unittest.TestCase):
                 card_type="concept_explainer",
                 title="Concept shell",
                 status="failed",
+                is_shell=True,
                 retryable=True,
                 error={"code": "timeout", "message": "Generation timed out"},
             ),
@@ -121,8 +138,11 @@ class TestRunRevisionFence(unittest.TestCase):
         self.assertEqual([card.card_type for card in stage_cards], ["practice_set", "concept_explainer"])
         concept_card = next(card for card in stage_cards if card.card_type == "concept_explainer")
         self.assertEqual(concept_card.slot_key, "stage_1_foundation:concept_explainer")
+        self.assertTrue(concept_card.is_shell)
         self.assertTrue(concept_card.retryable)
+        self.assertEqual(concept_card.status, "failed")
         self.assertEqual(saved.stage_slots["stage_1_foundation"]["concept_explainer"], concept_card.slot_key)
+        self.assertEqual(saved.updated_at, "t3")
 
     def test_mark_terminal_status_preserves_existing_cards(self) -> None:
         repo = InMemoryRunRepository(
