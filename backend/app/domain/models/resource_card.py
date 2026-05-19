@@ -46,9 +46,11 @@ class ResourceCard:
     card_type: CardType | str
     title: str
     subtitle: str | None = None
+    slot_key: str | None = None
     status: CardStatus | str = "pending"
     priority: CardPriority | str = "secondary"
     default_expanded: bool = False
+    is_shell: bool = False
     retryable: bool = False
     error: CardError | dict[str, Any] | None = None
     summary_tags: list[str] = field(default_factory=list)
@@ -66,9 +68,11 @@ class ResourceCard:
             card_type=data["card_type"],
             title=data["title"],
             subtitle=data.get("subtitle"),
+            slot_key=data.get("slot_key"),
             status=data.get("status", "pending"),
             priority=data.get("priority", "secondary"),
             default_expanded=data.get("default_expanded", False),
+            is_shell=data.get("is_shell", False),
             retryable=data.get("retryable", False),
             error=deepcopy(data.get("error")),
             summary_tags=list(data.get("summary_tags", [])),
@@ -86,9 +90,11 @@ class ResourceCard:
             "card_type": self.card_type,
             "title": self.title,
             "subtitle": self.subtitle,
+            "slot_key": self.slot_key,
             "status": self.status,
             "priority": self.priority,
             "default_expanded": self.default_expanded,
+            "is_shell": self.is_shell,
             "retryable": self.retryable,
             "error": deepcopy(self.error),
             "summary_tags": list(self.summary_tags),

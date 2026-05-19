@@ -25,10 +25,13 @@ class Run:
     idempotency_key: str | None = None
     status: RunStatus | str = "pending"
     current_stage: str = "run_created"
+    generation_revision: int = 0
+    run_deadline_at: str | None = None
     learner_profile: dict[str, Any] = field(default_factory=dict)
     retrieval_snapshot_summary: RetrievalSnapshot | dict[str, Any] | None = None
     learning_path: dict[str, Any] = field(default_factory=dict)
     cards_by_stage: dict[str, list[ResourceCard]] = field(default_factory=dict)
+    stage_slots: dict[str, dict[str, str]] = field(default_factory=dict)
     sidebar_summary: dict[str, Any] = field(default_factory=dict)
     timeouts: dict[str, Any] = field(default_factory=dict)
     cancel_state: str = "active"
@@ -41,10 +44,40 @@ class Run:
         return clone
 
     def set_cards_for_stage(self, stage_id: str, cards: list[ResourceCard | dict[str, Any]]) -> None:
-        self.cards_by_stage[stage_id] = [
+        stage_cards = [
             card if isinstance(card, ResourceCard) else ResourceCard.from_mapping(card)
             for card in cards
         ]
+        self.cards_by_stage[stage_id] = stage_cards
+        slot_map = self.stage_slots.setdefault(stage_id, {})
+        for card in stage_cards:
+            slot_map[str(card.card_type)] = self._slot_key_for(stage_id, str(card.card_type), card.slot_key)
+
+    def upsert_card_for_stage_slot(
+        self,
+        stage_id: str,
+        card_type: str,
+        card: ResourceCard | dict[str, Any],
+    ) -> None:
+        model = card if isinstance(card, ResourceCard) else ResourceCard.from_mapping(card)
+        slot_key = self._slot_key_for(stage_id, card_type, model.slot_key)
+        model.slot_key = slot_key
+
+        cards = list(self.cards_by_stage.get(stage_id, []))
+        replaced = False
+        for index, existing in enumerate(cards):
+            if self._slot_key_for(stage_id, card_type, existing.slot_key) == slot_key:
+                cards[index] = model
+                replaced = True
+                break
+        if not replaced:
+            cards.append(model)
+
+        self.cards_by_stage[stage_id] = cards
+        self.stage_slots.setdefault(stage_id, {})[card_type] = slot_key
+
+    def revision_matches(self, generation_revision: int) -> bool:
+        return generation_revision == self.generation_revision
 
     def append_sidebar_event(self, message: str, limit: int = 5) -> None:
         events = list(self.sidebar_summary.get("latest_key_events", []))
@@ -66,10 +99,16 @@ class Run:
             idempotency_key=data.get("idempotency_key"),
             status=data.get("status", "pending"),
             current_stage=data.get("current_stage", "run_created"),
+            generation_revision=data.get(
+                "generation_revision",
+                data.get("sidebar_summary", {}).get("generation_revision", 0),
+            ),
+            run_deadline_at=data.get("run_deadline_at"),
             learner_profile=deepcopy(data.get("learner_profile", {})),
             retrieval_snapshot_summary=cls._coerce_retrieval_snapshot(data.get("retrieval_snapshot_summary")),
             learning_path=deepcopy(data.get("learning_path", {})),
             cards_by_stage=cards_by_stage,
+            stage_slots=deepcopy(data.get("stage_slots", {})),
             sidebar_summary=deepcopy(data.get("sidebar_summary", {})),
             timeouts=deepcopy(data.get("timeouts", {})),
             cancel_state=data.get("cancel_state", "active"),
@@ -83,6 +122,8 @@ class Run:
             "idempotency_key": self.idempotency_key,
             "status": self.status,
             "current_stage": self.current_stage,
+            "generation_revision": self.generation_revision,
+            "run_deadline_at": self.run_deadline_at,
             "learner_profile": deepcopy(self.learner_profile),
             "retrieval_snapshot_summary": self._serialize_retrieval_snapshot(self.retrieval_snapshot_summary),
             "learning_path": deepcopy(self.learning_path),
@@ -90,12 +131,17 @@ class Run:
                 stage_id: [card.to_dict() for card in cards]
                 for stage_id, cards in self.cards_by_stage.items()
             },
+            "stage_slots": deepcopy(self.stage_slots),
             "sidebar_summary": deepcopy(self.sidebar_summary),
             "timeouts": deepcopy(self.timeouts),
             "cancel_state": self.cancel_state,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
+
+    @staticmethod
+    def _slot_key_for(stage_id: str, card_type: str, slot_key: str | None = None) -> str:
+        return slot_key or f"{stage_id}:{card_type}"
 
     @staticmethod
     def _coerce_retrieval_snapshot(

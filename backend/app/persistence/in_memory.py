@@ -79,6 +79,45 @@ class InMemoryRunRepository:
             run.updated_at = updated_at
         return run.to_dict()
 
+    def upsert_card_for_slot(
+        self,
+        *,
+        run_id: str,
+        stage_id: str,
+        card_type: str,
+        generation_revision: int,
+        card: Any,
+        updated_at: str | None = None,
+    ) -> bool:
+        run = self._runs.get(run_id)
+        if run is None:
+            return False
+        if not run.revision_matches(generation_revision):
+            return False
+
+        run.upsert_card_for_stage_slot(stage_id, card_type, card)
+        if updated_at is not None:
+            run.updated_at = updated_at
+        return True
+
+    def mark_terminal_status(
+        self,
+        *,
+        run_id: str,
+        status: str,
+        updated_at: str | None = None,
+    ) -> dict[str, Any] | None:
+        run = self._runs.get(run_id)
+        if run is None:
+            return None
+
+        run.status = status
+        if status in {"completed", "partial_completed", "failed", "cancelled"}:
+            run.cancel_state = "cancelled" if status == "cancelled" else run.cancel_state
+        if updated_at is not None:
+            run.updated_at = updated_at
+        return run.to_dict()
+
     def _coerce_run(self, run: Run | Mapping[str, Any]) -> Run:
         if isinstance(run, Run):
             return Run.from_mapping(run.to_dict())
