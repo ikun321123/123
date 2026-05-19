@@ -280,6 +280,30 @@ class TestGenerationAgentClient(unittest.TestCase):
         self.assertEqual(knowledge_map.error["code"], "card_validation_failed")
         self.assertFalse(knowledge_map.body)
 
+    def test_generation_agent_returns_failed_learning_path_placeholder_when_learning_path_body_validation_fails(self) -> None:
+        client = GenerationAgentClient()
+
+        generated_cards = asyncio.run(
+            client.generate_stage_cards(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["tree", "graph"]},
+                snapshot=self.snapshot,
+                learning_path={
+                    "path_title": "Broken path",
+                    "estimated_total_time": "18 minutes",
+                    "current_stage_index": 1,
+                    # Missing required stages field so body validation should fail.
+                },
+            )
+        )
+
+        learning_path = next(card for card in generated_cards if card.card_type == "learning_path")
+        self.assertEqual(learning_path.slot_key, "stage_1_foundation:learning_path")
+        self.assertEqual(learning_path.status, "failed")
+        self.assertEqual(learning_path.error["code"], "card_validation_failed")
+        self.assertFalse(learning_path.body)
+
     def test_generation_agent_validates_successful_cards_before_emitting_ready_resource_cards(self) -> None:
         llm_client = _RecordingLlmClient(
             responses={

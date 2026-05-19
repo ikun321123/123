@@ -125,7 +125,14 @@ class GenerationAgentClient:
         snapshot: RetrievalSnapshot,
         learning_path: dict[str, object],
     ) -> list[ResourceCard]:
-        cards = [self._build_learning_path_card(run_id=run_id, stage_id=stage_id, snapshot=snapshot, learning_path=learning_path)]
+        cards = [
+            self._build_learning_path_card_with_fallback(
+                run_id=run_id,
+                stage_id=stage_id,
+                snapshot=snapshot,
+                learning_path=learning_path,
+            )
+        ]
         for slot in CORE_CARD_SLOTS:
             cards.append(
                 await self._build_generated_card(
@@ -138,6 +145,28 @@ class GenerationAgentClient:
                 )
             )
         return cards
+
+    def _build_learning_path_card_with_fallback(
+        self,
+        *,
+        run_id: str,
+        stage_id: str,
+        snapshot: RetrievalSnapshot,
+        learning_path: dict[str, object],
+    ) -> ResourceCard:
+        try:
+            return self._build_learning_path_card(
+                run_id=run_id,
+                stage_id=stage_id,
+                snapshot=snapshot,
+                learning_path=learning_path,
+            )
+        except Exception as exc:
+            return self._build_failed_learning_path_card(
+                run_id=run_id,
+                stage_id=stage_id,
+                message=str(exc) or "learning_path generation failed",
+            )
 
     async def generate_extended_cards(
         self,
@@ -266,6 +295,38 @@ class GenerationAgentClient:
             source_snapshot_ids=[snapshot.snapshot_id],
             actions=[],
             body=body,
+        )
+
+    def _build_failed_learning_path_card(
+        self,
+        *,
+        run_id: str,
+        stage_id: str,
+        message: str,
+    ) -> ResourceCard:
+        error_code = "card_validation_failed" if "validation" in message.lower() or "field required" in message.lower() else "card_generation_failed"
+        return ResourceCard(
+            card_id=f"card_{uuid4().hex[:10]}",
+            run_id=run_id,
+            stage_id=stage_id,
+            card_type="learning_path",
+            title="Your current study path",
+            subtitle="This path explains what to learn first and why the order matters.",
+            slot_key=f"{stage_id}:learning_path",
+            status="failed",
+            priority="structural",
+            default_expanded=False,
+            retryable=False,
+            error={
+                "code": error_code,
+                "message": message,
+                "recover_hint": "Retry learning-path assembly with the same stable slot.",
+            },
+            summary_tags=["path", "sequence", "study-plan"],
+            citations=[],
+            source_snapshot_ids=[],
+            actions=[],
+            body={},
         )
 
     def _build_ready_card(

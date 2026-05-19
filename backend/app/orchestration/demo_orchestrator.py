@@ -218,41 +218,12 @@ class DemoRunOrchestrator:
         run = self._get_active_run(run_id)
         if run is None:
             return
-        now = datetime.now(UTC).isoformat()
-        try:
-            if self._quality_check_client is not None:
-                self._quality_check_client.validate_run_completion(run)
-        except ValueError as exc:
-            run.status = "failed"
-            run.updated_at = now
-            run.append_sidebar_event("Quality validation failed")
-            self._run_repository.save(run)
-            self._append_event(
-                run_id,
-                "run_failed",
-                "quality_check_stage",
-                {
-                    "message": str(exc),
-                    "status": "failed",
-                    "current_stage": stage_id,
-                },
-                now,
-            )
+        if not self._complete_run_if_quality_checks_pass(
+            run,
+            completed_message="Learning package complete.",
+            completed_sidebar_event="Learning package ready",
+        ):
             return
-        run.status = "completed"
-        run.updated_at = now
-        run.append_sidebar_event("Learning package ready")
-        self._run_repository.save(run)
-        self._append_event(
-            run_id,
-            "run_completed",
-            "system",
-            {
-                "message": "Learning package complete.",
-                "status": "completed",
-            },
-            now,
-        )
 
     async def regenerate_card(self, run_id: str, card_id: str, *, stage_id: str | None = None) -> dict[str, str] | None:
         run = self._get_active_run(run_id)
@@ -353,15 +324,10 @@ class DemoRunOrchestrator:
                 run.updated_at,
             )
 
-        self._append_event(
-            run_id,
-            "run_completed",
-            "system",
-            {
-                "message": "Followup update complete.",
-                "status": "completed",
-            },
-            run.updated_at,
+        self._complete_run_if_quality_checks_pass(
+            run,
+            completed_message="Followup update complete.",
+            completed_sidebar_event="Followup applied",
         )
 
     def _build_initial_cards(self, run_id: str, stage_id: str, retrieval_snapshot_summary: dict) -> list[ResourceCard]:
@@ -745,6 +711,51 @@ class DemoRunOrchestrator:
                 "created_at": created_at,
             }
         )
+
+    def _complete_run_if_quality_checks_pass(
+        self,
+        run,
+        *,
+        completed_message: str,
+        completed_sidebar_event: str,
+    ) -> bool:
+        now = datetime.now(UTC).isoformat()
+        try:
+            if self._quality_check_client is not None:
+                self._quality_check_client.validate_run_completion(run)
+        except ValueError as exc:
+            run.status = "failed"
+            run.updated_at = now
+            run.append_sidebar_event("Quality validation failed")
+            self._run_repository.save(run)
+            self._append_event(
+                run.run_id,
+                "run_failed",
+                "quality_check_stage",
+                {
+                    "message": str(exc),
+                    "status": "failed",
+                    "current_stage": run.current_stage,
+                },
+                now,
+            )
+            return False
+
+        run.status = "completed"
+        run.updated_at = now
+        run.append_sidebar_event(completed_sidebar_event)
+        self._run_repository.save(run)
+        self._append_event(
+            run.run_id,
+            "run_completed",
+            "system",
+            {
+                "message": completed_message,
+                "status": "completed",
+            },
+            now,
+        )
+        return True
 
     def _find_card(self, run, card_id: str, *, stage_id: str | None = None):
         stage_ids = [stage_id] if stage_id else list(run.cards_by_stage.keys())
