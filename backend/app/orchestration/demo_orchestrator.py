@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from app.domain.models import ResourceCard, RetrievalSnapshot
+from app.integrations.quality_check_client import QualityCheckClient
 from app.integrations.retrieval_client import RetrievalInsufficientGroundingError
 
 
@@ -20,12 +21,14 @@ class DemoRunOrchestrator:
         retrieval_client=None,
         generation_agent_client=None,
         planning_agent_client=None,
+        quality_check_client: QualityCheckClient | None = None,
     ) -> None:
         self._run_repository = run_repository
         self._event_repository = event_repository
         self._retrieval_client = retrieval_client
         self._generation_agent_client = generation_agent_client
         self._planning_agent_client = planning_agent_client
+        self._quality_check_client = quality_check_client
 
     async def advance_run(self, run_id: str) -> None:
         run = self._get_active_run(run_id)
@@ -175,18 +178,19 @@ class DemoRunOrchestrator:
 
         snapshot_model = self._snapshot_summary_to_model(run.retrieval_snapshot_summary)
         if self._generation_agent_client is not None and snapshot_model is not None:
-            core_cards = self._generation_agent_client.generate_stage_cards(
+            core_cards = await self._generation_agent_client.generate_stage_cards(
                 run_id=run_id,
                 stage_id=stage_id,
                 learner_profile=run.learner_profile,
                 snapshot=snapshot_model,
                 learning_path=run.learning_path,
             )
-            extended_cards = self._generation_agent_client.generate_extended_cards(
+            extended_cards = await self._generation_agent_client.generate_extended_cards(
                 run_id=run_id,
                 stage_id=stage_id,
                 learner_profile=run.learner_profile,
                 snapshot=snapshot_model,
+                learning_path=run.learning_path,
             )
             cards = [*core_cards, *extended_cards]
         else:
@@ -215,6 +219,26 @@ class DemoRunOrchestrator:
         if run is None:
             return
         now = datetime.now(UTC).isoformat()
+        try:
+            if self._quality_check_client is not None:
+                self._quality_check_client.validate_run_completion(run)
+        except ValueError as exc:
+            run.status = "failed"
+            run.updated_at = now
+            run.append_sidebar_event("Quality validation failed")
+            self._run_repository.save(run)
+            self._append_event(
+                run_id,
+                "run_failed",
+                "quality_check_stage",
+                {
+                    "message": str(exc),
+                    "status": "failed",
+                    "current_stage": stage_id,
+                },
+                now,
+            )
+            return
         run.status = "completed"
         run.updated_at = now
         run.append_sidebar_event("Learning package ready")

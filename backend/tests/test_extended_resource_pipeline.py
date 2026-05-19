@@ -31,6 +31,7 @@ class TestExtendedResourcePipeline(unittest.TestCase):
         self.assertIsNotNone(run)
         assert run is not None
 
+        self.assertEqual(run["status"], "completed")
         stage_cards = run["cards_by_stage"]["stage_1_foundation"]
         card_types = {card["card_type"] for card in stage_cards}
 
@@ -41,6 +42,8 @@ class TestExtendedResourcePipeline(unittest.TestCase):
                 "media_asset",
             }.issubset(card_types)
         )
+        self.assertTrue(any(card["status"] == "failed" for card in stage_cards) or all(card["status"] == "ready" for card in stage_cards))
+        self.assertTrue(all(card["slot_key"] == f"stage_1_foundation:{card['card_type']}" for card in stage_cards))
 
 
 if __name__ == "__main__":

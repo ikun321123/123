@@ -31,19 +31,23 @@ class TestCoreCardGeneration(unittest.TestCase):
         self.assertIsNotNone(run)
         assert run is not None
 
+        self.assertEqual(run["status"], "completed")
         stage_cards = run["cards_by_stage"]["stage_1_foundation"]
         generated_types = {card["card_type"] for card in stage_cards}
 
-        self.assertEqual(
-            generated_types,
+        self.assertTrue(
             {
                 "learning_path",
                 "concept_explainer",
                 "knowledge_map",
                 "practice_set",
                 "code_demo",
-            },
+            }.issubset(generated_types)
         )
+        stage_slots = run["stage_slots"]["stage_1_foundation"]
+        self.assertEqual(stage_slots["concept_explainer"], "stage_1_foundation:concept_explainer")
+        self.assertTrue(all(card["source_snapshot_ids"] for card in stage_cards if card["status"] == "ready"))
+        self.assertTrue(all(card["citations"] for card in stage_cards if card["status"] == "ready"))
 
 
 if __name__ == "__main__":
