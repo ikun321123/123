@@ -314,6 +314,8 @@ class DemoRunOrchestrator:
         run = self._run_repository.get_model_by_run_id(run_id)
         if run is None:
             return
+        if not self._validate_existing_run_before_followup(run):
+            return
 
         stage_id = run.current_stage
         now = datetime.now(UTC).isoformat()
@@ -327,9 +329,8 @@ class DemoRunOrchestrator:
             refreshed_cards.append(refreshed)
 
         run.set_cards_for_stage(stage_id, refreshed_cards)
-        run.status = "completed"
+        run.status = "streaming"
         run.updated_at = datetime.now(UTC).isoformat()
-        run.append_sidebar_event("Followup applied")
         self._run_repository.save(run)
 
         for card in refreshed_cards:
@@ -545,6 +546,8 @@ class DemoRunOrchestrator:
     async def _regenerate_stage_from_followup_via_queue(self, run_id: str, *, message: str) -> None:
         run = self._run_repository.get_model_by_run_id(run_id)
         if run is None:
+            return
+        if not self._validate_existing_run_before_followup(run):
             return
 
         run = self._prepare_revision(run, bump_revision=True)
@@ -1344,6 +1347,30 @@ class DemoRunOrchestrator:
             },
             now,
         )
+        return True
+
+    def _validate_existing_run_before_followup(self, run) -> bool:
+        now = datetime.now(UTC).isoformat()
+        try:
+            if self._quality_check_client is not None:
+                self._quality_check_client.validate_run_completion(run)
+        except ValueError as exc:
+            run.status = "failed"
+            run.updated_at = now
+            run.append_sidebar_event("Quality validation failed")
+            self._run_repository.save(run)
+            self._append_event(
+                run.run_id,
+                "run_failed",
+                "quality_check_stage",
+                {
+                    "message": str(exc),
+                    "status": "failed",
+                    "current_stage": run.current_stage,
+                },
+                now,
+            )
+            return False
         return True
 
     def _find_card(self, run, card_id: str, *, stage_id: str | None = None):
