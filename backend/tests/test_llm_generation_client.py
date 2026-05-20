@@ -22,7 +22,30 @@ from app.integrations.llm_generation_client import (
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
 
 
+def _restore_env(snapshot: dict[str, str | None]) -> None:
+    for key, value in snapshot.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
+
+
 class TestLlmGenerationClient(unittest.TestCase):
+    def setUp(self) -> None:
+        self._env_snapshot = {
+            key: os.environ.get(key)
+            for key in [
+                "LLM_ENABLED",
+                "LLM_API_KEY",
+                "LLM_BASE_URL",
+                "LLM_MODEL",
+                "LLM_TIMEOUT_SECONDS",
+            ]
+        }
+
+    def tearDown(self) -> None:
+        _restore_env(self._env_snapshot)
+
     def test_missing_configuration_raises(self) -> None:
         for key in [
             "LLM_ENABLED",
@@ -57,6 +80,21 @@ class TestLlmGenerationClient(unittest.TestCase):
 
 
 class TestCreateRunLlmValidation(unittest.TestCase):
+    def setUp(self) -> None:
+        self._env_snapshot = {
+            key: os.environ.get(key)
+            for key in [
+                "LLM_ENABLED",
+                "LLM_API_KEY",
+                "LLM_BASE_URL",
+                "LLM_MODEL",
+                "LLM_TIMEOUT_SECONDS",
+            ]
+        }
+
+    def tearDown(self) -> None:
+        _restore_env(self._env_snapshot)
+
     def test_create_run_rejects_invalid_llm_configuration_before_persisting(self) -> None:
         for key in [
             "LLM_ENABLED",
