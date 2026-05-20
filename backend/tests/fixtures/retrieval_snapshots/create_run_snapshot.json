@@ -1,0 +1,55 @@
+{
+  "snapshot_id": "snapshot_create_run_001",
+  "knowledge_version": "2026-05-09.1",
+  "unit_count": 3,
+  "unit_ids": [
+    "tree-preorder-traversal-concept-v1",
+    "graph-bfs-vs-dfs-concept-v1",
+    "graph-adjacency-list-concept-v1"
+  ],
+  "matched_units": [
+    {
+      "unit_id": "tree-preorder-traversal-concept-v1",
+      "version": "2026-05-09.1",
+      "reason": "topic_match",
+      "topic": "tree",
+      "resource_affinity": ["explanation", "code-demo", "learning-path"]
+    },
+    {
+      "unit_id": "graph-bfs-vs-dfs-concept-v1",
+      "version": "2026-05-09.1",
+      "reason": "topic_match",
+      "topic": "graph",
+      "resource_affinity": ["quiz", "knowledge-map", "practice"]
+    }
+  ],
+  "affinity_buckets": {
+    "explanation": [
+      {
+        "unit_id": "tree-preorder-traversal-concept-v1",
+        "version": "2026-05-09.1",
+        "reason": "topic_match",
+        "topic": "tree",
+        "resource_affinity": ["explanation", "code-demo", "learning-path"]
+      }
+    ],
+    "code-demo": [
+      {
+        "unit_id": "tree-preorder-traversal-concept-v1",
+        "version": "2026-05-09.1",
+        "reason": "topic_match",
+        "topic": "tree",
+        "resource_affinity": ["explanation", "code-demo", "learning-path"]
+      }
+    ],
+    "learning-path": [
+      {
+        "unit_id": "tree-preorder-traversal-concept-v1",
+        "version": "2026-05-09.1",
+        "reason": "topic_match",
+        "topic": "tree",
+        "resource_affinity": ["explanation", "code-demo", "learning-path"]
+      }
+    ]
+  }
+}

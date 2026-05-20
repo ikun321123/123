@@ -1,0 +1,9 @@
+{
+  "body_type": "extension_reading_body",
+  "reading_items": [
+    {
+      "title": "Layered traversal reference",
+      "why_it_matters": "Reinforces why BFS groups nodes by depth."
+    }
+  ]
+}

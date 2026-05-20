@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from tests.fixture_loader import load_fixture
 from app.domain.models import RetrievalSnapshot
 from app.integrations.planning_agent_client import PlanningAgentClient
 from app.integrations.retrieval_client import RetrievalInsufficientGroundingError
@@ -40,62 +41,11 @@ class _StubLlmClient:
 
 class TestPlanningAgentClient(unittest.TestCase):
     def test_planning_agent_uses_injected_llm_client_and_validates_learning_path(self) -> None:
-        snapshot = RetrievalSnapshot(
-            snapshot_id="snapshot_001",
-            knowledge_version="2026-05-09.1",
-            unit_count=2,
-            unit_ids=[
-                "tree-preorder-traversal-concept-v1",
-                "graph-bfs-vs-dfs-concept-v1",
-            ],
-            matched_units=[
-                {
-                    "unit_id": "tree-preorder-traversal-concept-v1",
-                    "version": "2026-05-09.1",
-                    "reason": "topic_match",
-                    "topic": "tree",
-                    "resource_affinity": ["explanation"],
-                },
-                {
-                    "unit_id": "graph-bfs-vs-dfs-concept-v1",
-                    "version": "2026-05-09.1",
-                    "reason": "topic_match",
-                    "topic": "graph",
-                    "resource_affinity": ["code-demo"],
-                },
-            ],
-            affinity_buckets={
-                "explanation": [
-                    {
-                        "unit_id": "tree-preorder-traversal-concept-v1",
-                        "version": "2026-05-09.1",
-                        "reason": "topic_match",
-                        "topic": "tree",
-                        "resource_affinity": ["explanation"],
-                    }
-                ]
-            },
+        snapshot = RetrievalSnapshot.from_mapping(
+            load_fixture("retrieval_snapshots", "create_run_snapshot.json")
         )
         llm_client = _StubLlmClient(
-            {
-                "path_title": "Separate tree traversal from graph search",
-                "estimated_total_time": "18 minutes",
-                "current_stage_index": 1,
-                "stages": [
-                    {
-                        "stage_id": "stage_1_foundation",
-                        "label": "Clarify core distinctions",
-                        "status": "current",
-                        "goal": "Separate traversal order from search strategy.",
-                    },
-                    {
-                        "stage_id": "stage_2_practice",
-                        "label": "Practice and validate",
-                        "status": "upcoming",
-                        "goal": "Use grounded exercises to confirm the distinction.",
-                    },
-                ],
-            }
+            load_fixture("model_outputs", "learning_path_valid.json")
         )
         client = PlanningAgentClient(llm_client=llm_client)
 
@@ -111,7 +61,10 @@ class TestPlanningAgentClient(unittest.TestCase):
             )
         )
 
-        self.assertEqual(learning_path["path_title"], "Separate tree traversal from graph search")
+        self.assertEqual(
+            learning_path["path_title"],
+            "Clarify traversal vs search, then reinforce with practice and code",
+        )
         self.assertEqual(learning_path["stages"][0]["stage_id"], "stage_1_foundation")
         self.assertEqual(len(llm_client.calls), 1)
         call = llm_client.calls[0]
@@ -131,12 +84,13 @@ class TestPlanningAgentClient(unittest.TestCase):
         self.assertEqual(
             call["grounding_payload"],
             {
-                "snapshot_id": "snapshot_001",
+                "snapshot_id": "snapshot_create_run_001",
                 "knowledge_version": "2026-05-09.1",
-                "unit_count": 2,
+                "unit_count": 3,
                 "unit_ids": [
                     "tree-preorder-traversal-concept-v1",
                     "graph-bfs-vs-dfs-concept-v1",
+                    "graph-adjacency-list-concept-v1",
                 ],
                 "matched_units": snapshot.matched_units,
                 "affinity_buckets": snapshot.affinity_buckets,
@@ -153,13 +107,8 @@ class TestPlanningAgentClient(unittest.TestCase):
             }
         )
         client = PlanningAgentClient(llm_client=llm_client)
-        snapshot = RetrievalSnapshot(
-            snapshot_id="snapshot_empty",
-            knowledge_version="2026-05-09.1",
-            unit_count=0,
-            unit_ids=[],
-            matched_units=[],
-            affinity_buckets={},
+        snapshot = RetrievalSnapshot.from_mapping(
+            load_fixture("retrieval_snapshots", "empty_retrieval_snapshot.json")
         )
 
         with self.assertRaises(RetrievalInsufficientGroundingError):

@@ -1,0 +1,18 @@
+{
+  "body_type": "code_demo_body",
+  "language": "cpp",
+  "scenario": "Show preorder with a minimal recursive example.",
+  "snippet": "visit(root);",
+  "line_notes": [
+    {
+      "line_ref": "visit(root);",
+      "note": "Visit before recursion."
+    }
+  ],
+  "implementation_focus": [
+    "Visit position",
+    "Base case"
+  ],
+  "common_bug": "Moving visit later changes the traversal.",
+  "next_bridge": "Compare the snippet with the practice card."
+}

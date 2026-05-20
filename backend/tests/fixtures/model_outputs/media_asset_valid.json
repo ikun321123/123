@@ -1,0 +1,11 @@
+{
+  "body_type": "media_asset_body",
+  "format": "short_video",
+  "scenes": [
+    {
+      "scene": 1,
+      "visual": "A tree highlighted layer by layer.",
+      "narration": "BFS expands outward."
+    }
+  ]
+}

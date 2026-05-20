@@ -1,0 +1,47 @@
+{
+  "snapshot_id": "snapshot_followup_002",
+  "knowledge_version": "2026-05-09.2",
+  "unit_count": 4,
+  "unit_ids": [
+    "tree-level-order-concept-v2",
+    "tree-depth-first-concept-v2",
+    "graph-bfs-frontier-concept-v2",
+    "graph-dfs-stack-concept-v2"
+  ],
+  "matched_units": [
+    {
+      "unit_id": "tree-level-order-concept-v2",
+      "version": "2026-05-09.2",
+      "reason": "followup_topic_match",
+      "topic": "tree",
+      "resource_affinity": ["learning-path", "practice"]
+    },
+    {
+      "unit_id": "graph-bfs-frontier-concept-v2",
+      "version": "2026-05-09.2",
+      "reason": "followup_topic_match",
+      "topic": "graph",
+      "resource_affinity": ["explanation", "knowledge-map"]
+    }
+  ],
+  "affinity_buckets": {
+    "learning-path": [
+      {
+        "unit_id": "tree-level-order-concept-v2",
+        "version": "2026-05-09.2",
+        "reason": "followup_topic_match",
+        "topic": "tree",
+        "resource_affinity": ["learning-path", "practice"]
+      }
+    ],
+    "practice": [
+      {
+        "unit_id": "tree-level-order-concept-v2",
+        "version": "2026-05-09.2",
+        "reason": "followup_topic_match",
+        "topic": "tree",
+        "resource_affinity": ["learning-path", "practice"]
+      }
+    ]
+  }
+}

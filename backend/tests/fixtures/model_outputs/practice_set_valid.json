@@ -1,0 +1,17 @@
+{
+  "body_type": "practice_set_body",
+  "goal": "Differentiate BFS and DFS quickly.",
+  "difficulty": "foundation",
+  "questions": [
+    {
+      "question_id": "q_bfs_001",
+      "type": "single_answer",
+      "prompt": "Which one finds the fewest edges in an unweighted graph?",
+      "options": ["BFS", "DFS"],
+      "answer": "BFS",
+      "hint": "Think in layers."
+    }
+  ],
+  "success_criteria": "Name the data structure and search order.",
+  "next_bridge": "Return to the explanation after answering."
+}

@@ -1,0 +1,10 @@
+{
+  "body_type": "project_brief_body",
+  "project_title": "Tree and graph study pack",
+  "goal": "Build a grounded practice set with clear traversal distinctions.",
+  "deliverables": [
+    "Concept explainer",
+    "Practice set",
+    "Code demo"
+  ]
+}

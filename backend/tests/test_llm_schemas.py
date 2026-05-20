@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from tests.fixture_loader import load_fixture
 from app.domain.models.llm_schemas import SCHEMA_REGISTRY, get_schema_model, validate_schema_payload
 
 
@@ -170,3 +171,33 @@ class TestLlmSchemas(unittest.TestCase):
         )
         self.assertEqual(normalized["refresh_count"], 1)
         self.assertEqual(normalized["followup_message"], "Focus on binary trees first.")
+
+    def test_fixture_outputs_validate_across_all_schema_families(self) -> None:
+        fixtures = {
+            "learning_path": ("model_outputs", "learning_path_valid.json"),
+            "learning_path_body": ("model_outputs", "learning_path_body_valid.json"),
+            "concept_explainer_body": ("model_outputs", "concept_explainer_valid.json"),
+            "knowledge_map_body": ("model_outputs", "knowledge_map_valid.json"),
+            "practice_set_body": ("model_outputs", "practice_set_valid.json"),
+            "code_demo_body": ("model_outputs", "code_demo_valid.json"),
+            "extension_reading_body": ("model_outputs", "extension_reading_valid.json"),
+            "project_brief_body": ("model_outputs", "project_brief_valid.json"),
+            "media_asset_body": ("model_outputs", "media_asset_valid.json"),
+        }
+
+        for schema_name, fixture_path in fixtures.items():
+            payload = load_fixture(*fixture_path)
+            normalized = validate_schema_payload(schema_name, payload)
+            if schema_name == "learning_path":
+                self.assertNotIn("body_type", normalized)
+                self.assertEqual(normalized["path_title"], payload["path_title"])
+            else:
+                self.assertEqual(normalized["body_type"], payload["body_type"])
+                self.assertEqual(normalized["body_type"], schema_name)
+
+    def test_failed_card_fixture_is_not_valid_for_success_body_schema(self) -> None:
+        with self.assertRaises(ValidationError):
+            validate_schema_payload(
+                "knowledge_map_body",
+                load_fixture("model_outputs", "knowledge_map_failed.json"),
+            )

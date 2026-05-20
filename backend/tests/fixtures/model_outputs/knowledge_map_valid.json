@@ -1,0 +1,29 @@
+{
+  "body_type": "knowledge_map_body",
+  "map_title": "Traversal and search relationship map",
+  "map_mode": "concept_graph",
+  "nodes": [
+    {
+      "id": "bfs",
+      "label": "BFS",
+      "kind": "method"
+    },
+    {
+      "id": "dfs",
+      "label": "DFS",
+      "kind": "method"
+    }
+  ],
+  "edges": [
+    {
+      "from": "bfs",
+      "to": "dfs",
+      "label": "contrast"
+    }
+  ],
+  "focus_nodes": [
+    "bfs",
+    "dfs"
+  ],
+  "reading_hint": "Track layer expansion first."
+}

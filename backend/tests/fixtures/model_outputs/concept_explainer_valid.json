@@ -1,0 +1,27 @@
+{
+  "body_type": "concept_explainer_body",
+  "diagnosis": {
+    "weak_point_summary": "Traversal and search are blending together.",
+    "why_this_happens": "The visit order and data structure are being remembered separately."
+  },
+  "core_explanation": {
+    "headline": "Separate level expansion from deep-path exploration",
+    "paragraphs": [
+      "BFS expands by layer.",
+      "DFS commits to a path first."
+    ]
+  },
+  "key_points": [
+    "BFS uses a queue",
+    "DFS uses a stack",
+    "Traversal order still matters"
+  ],
+  "common_traps": [
+    "Treating preorder as level order"
+  ],
+  "mini_example": {
+    "prompt": "Why is level order closer to BFS?",
+    "answer": "Both expand outward one layer at a time."
+  },
+  "next_bridge": "Use the practice card next."
+}

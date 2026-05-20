@@ -1,0 +1,16 @@
+{
+  "body_type": "knowledge_map_body",
+  "map_title": "Broken map",
+  "map_mode": "concept_graph",
+  "nodes": [
+    {
+      "id": "bfs",
+      "label": "BFS",
+      "kind": "method"
+    }
+  ],
+  "edges": [],
+  "focus_nodes": [
+    "bfs"
+  ]
+}

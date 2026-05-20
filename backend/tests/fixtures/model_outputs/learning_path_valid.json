@@ -1,0 +1,19 @@
+{
+  "path_title": "Clarify traversal vs search, then reinforce with practice and code",
+  "estimated_total_time": "18 minutes",
+  "current_stage_index": 1,
+  "stages": [
+    {
+      "stage_id": "stage_1_foundation",
+      "label": "Clarify core distinctions",
+      "status": "current",
+      "goal": "Separate traversal mechanics from search strategy."
+    },
+    {
+      "stage_id": "stage_2_practice",
+      "label": "Practice and validate",
+      "status": "upcoming",
+      "goal": "Use grounded exercises to confirm the distinction."
+    }
+  ]
+}
