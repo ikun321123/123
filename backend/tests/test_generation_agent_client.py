@@ -177,6 +177,49 @@ class TestGenerationAgentClient(unittest.TestCase):
             self.assertTrue(card.source_snapshot_ids)
             self.assertIn("body_type", card.body)
 
+    def test_generate_single_core_card_only_calls_target_schema(self) -> None:
+        llm_client = _RecordingLlmClient(
+            responses={
+                "knowledge_map_body": {
+                    **load_fixture("model_outputs", "knowledge_map_valid.json"),
+                },
+            }
+        )
+        client = GenerationAgentClient(llm_client=llm_client)
+
+        generated_card = asyncio.run(
+            client.generate_card_for_slot(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["tree", "graph"]},
+                snapshot=self.snapshot,
+                learning_path=self.learning_path,
+                card_type="knowledge_map",
+            )
+        )
+
+        self.assertEqual(generated_card.card_type, "knowledge_map")
+        self.assertEqual(len(llm_client.calls), 1)
+        self.assertEqual(llm_client.calls[0]["schema_name"], "knowledge_map_body")
+
+    def test_generate_single_learning_path_card_does_not_call_llm(self) -> None:
+        llm_client = _RecordingLlmClient()
+        client = GenerationAgentClient(llm_client=llm_client)
+
+        generated_card = asyncio.run(
+            client.generate_card_for_slot(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["tree", "graph"]},
+                snapshot=self.snapshot,
+                learning_path=self.learning_path,
+                card_type="learning_path",
+            )
+        )
+
+        self.assertEqual(generated_card.card_type, "learning_path")
+        self.assertEqual(llm_client.calls, [])
+
 
 if __name__ == "__main__":
     unittest.main()

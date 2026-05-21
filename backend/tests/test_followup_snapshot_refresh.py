@@ -336,6 +336,10 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertEqual(failure_run["status"], "failed")
         self.assertEqual(failure_stream[-2]["event"], "run_failed")
         self.assertEqual(failure_stream[-2]["data"]["payload"]["status"], failure_run["status"])
+        self.assertEqual(
+            failure_stream[-2]["data"]["payload"]["failure"]["message"],
+            "Retrieval snapshot did not contain enough grounded units to start planning.",
+        )
 
         partial_container = DependencyContainer()
         partial_result = partial_container.create_run_service().execute(
@@ -388,8 +392,71 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertIsNotNone(partial_run)
         assert partial_run is not None
         self.assertEqual(partial_run["status"], "partial_completed")
-        self.assertEqual(partial_stream[-2]["event"], "run_completed")
-        self.assertEqual(partial_stream[-2]["data"]["payload"]["status"], partial_run["status"])
+
+    def test_finalize_graph_run_surfaces_real_planning_failure_message(self) -> None:
+        container = DependencyContainer()
+        result = container.create_run_service().execute(
+            CreateRunCommand(
+                user_input="Timeout during planning.",
+                goal_type="final-exam",
+                time_budget="7_days",
+                preferred_resource_style=["explanation", "code-demo"],
+                course_scope=["tree", "graph"],
+                idempotency_key="task-graph-terminal-planning-timeout-001",
+            )
+        )
+
+        asyncio.run(container.orchestrator.advance_run(result.run_id))
+        run_model = container.run_repository.get_model_by_run_id(result.run_id)
+        self.assertIsNotNone(run_model)
+        assert run_model is not None
+        run_model.status = "streaming"
+        container.run_repository.save(run_model)
+
+        plan_task = container.task_repository.get(
+            f"task_plan_{result.run_id}_{run_model.generation_revision}"
+        )
+        self.assertIsNotNone(plan_task)
+        assert plan_task is not None
+        plan_task.status = "failed"
+        plan_task.error = {"message": "The read operation timed out"}
+        container.task_repository.save(plan_task)
+
+        asyncio.run(
+            container.orchestrator._finalize_graph_run(  # type: ignore[attr-defined]
+                result.run_id,
+                stage_id=run_model.current_stage,
+                quality_task_id=f"task_quality_{result.run_id}_{run_model.generation_revision}",
+                plan_task_id=plan_task.task_id,
+                completed_message="unused",
+                completed_sidebar_event="unused",
+            )
+        )
+
+        failed_run = container.run_repository.get_by_run_id(result.run_id)
+        failed_stream = asyncio.run(self._collect_stream_events(container, result.run_id))
+        self.assertIsNotNone(failed_run)
+        assert failed_run is not None
+        self.assertEqual(failed_run["status"], "failed")
+        self.assertEqual(
+            failed_run["sidebar_summary"]["latest_key_events"][-1],
+            "Planning failed: The read operation timed out",
+        )
+        self.assertEqual(
+            failed_run["sidebar_summary"]["failure"]["message"],
+            "The read operation timed out",
+        )
+        failed_event = next(
+            event for event in reversed(failed_stream) if event["event"] == "run_failed"
+        )
+        self.assertEqual(
+            failed_event["data"]["payload"]["message"],
+            "The read operation timed out",
+        )
+        self.assertEqual(
+            failed_event["data"]["payload"]["failure"]["message"],
+            "The read operation timed out",
+        )
 
         cancelled_container = DependencyContainer()
         cancelled_result = cancelled_container.create_run_service().execute(

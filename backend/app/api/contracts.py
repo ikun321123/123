@@ -30,6 +30,11 @@ class RunEventsReader(Protocol):
         """Return serialized run events ordered from oldest to newest."""
 
 
+class RunTasksReader(Protocol):
+    async def get_run_tasks(self, run_id: str) -> list[dict[str, Any]] | None:
+        """Return serialized queue tasks for a run, or None when the run does not exist."""
+
+
 class RunCancellationHandler(Protocol):
     async def cancel_run(self, run_id: str) -> dict[str, Any]:
         """Cancel a run and return a serialized acknowledgement."""
@@ -71,6 +76,7 @@ class ApiServices:
     run_creation_handler: RunCreationHandler | None = None
     run_snapshot_reader: RunSnapshotReader | None = None
     run_events_reader: RunEventsReader | None = None
+    run_tasks_reader: RunTasksReader | None = None
     run_cancellation_handler: RunCancellationHandler | None = None
     run_card_regeneration_handler: RunCardRegenerationHandler | None = None
     run_followup_handler: RunFollowupHandler | None = None

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import logging
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -9,7 +12,28 @@ from app.api.dependencies import bind_api_services
 from app.dependencies import container
 
 
+def configure_llm_debug_logging(log_path: Path | None = None) -> None:
+    resolved_path = log_path or Path(__file__).resolve().parents[1] / "llm-debug.log"
+    resolved_path.parent.mkdir(parents=True, exist_ok=True)
+
+    logger = logging.getLogger("app.integrations.llm_generation_client")
+    logger.setLevel(logging.INFO)
+
+    target = str(resolved_path.resolve())
+    for handler in logger.handlers:
+        if isinstance(handler, logging.FileHandler) and Path(handler.baseFilename).resolve() == Path(target):
+            return
+
+    file_handler = logging.FileHandler(resolved_path, encoding="utf-8")
+    file_handler.setLevel(logging.INFO)
+    file_handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+    )
+    logger.addHandler(file_handler)
+
+
 def create_app() -> FastAPI:
+    configure_llm_debug_logging()
     app = FastAPI(title="Learning Package Backend", version="0.1.0")
     app.add_middleware(
         CORSMiddleware,
@@ -27,6 +51,7 @@ def create_app() -> FastAPI:
             run_creation_handler=container.create_run_creation_handler(),
             run_snapshot_reader=container.create_run_snapshot_reader(),
             run_events_reader=container.create_run_events_reader(),
+            run_tasks_reader=container.create_run_tasks_reader(),
             run_cancellation_handler=container.create_run_cancellation_handler(),
             run_card_regeneration_handler=container.create_run_card_regeneration_handler(),
             run_followup_handler=container.create_run_followup_handler(),

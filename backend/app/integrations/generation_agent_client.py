@@ -116,6 +116,34 @@ class GenerationAgentClient:
     def __init__(self, *, llm_client=None) -> None:
         self._llm_client = llm_client
 
+    async def generate_card_for_slot(
+        self,
+        *,
+        run_id: str,
+        stage_id: str,
+        learner_profile: dict[str, object],
+        snapshot: RetrievalSnapshot,
+        learning_path: dict[str, object],
+        card_type: str,
+    ) -> ResourceCard:
+        if card_type == "learning_path":
+            return self._build_learning_path_card_with_fallback(
+                run_id=run_id,
+                stage_id=stage_id,
+                snapshot=snapshot,
+                learning_path=learning_path,
+            )
+
+        slot = self._find_slot(card_type)
+        return await self._build_generated_card(
+            slot=slot,
+            run_id=run_id,
+            stage_id=stage_id,
+            learner_profile=learner_profile,
+            snapshot=snapshot,
+            learning_path=learning_path,
+        )
+
     async def generate_stage_cards(
         self,
         *,
@@ -394,6 +422,12 @@ class GenerationAgentClient:
         if not slot.refresh_label:
             return []
         return [{"action_id": "regenerate-card", "label": slot.refresh_label, "kind": "regenerate_card"}]
+
+    def _find_slot(self, card_type: str) -> _CardSlotDefinition:
+        for slot in (*CORE_CARD_SLOTS, *EXTENDED_CARD_SLOTS):
+            if slot.card_type == card_type:
+                return slot
+        raise ValueError(f"Unknown card type: {card_type}")
 
     def _pick_citation(self, snapshot: RetrievalSnapshot, *, preferred_bucket: str) -> dict[str, str]:
         bucket = snapshot.affinity_buckets.get(preferred_bucket, [])

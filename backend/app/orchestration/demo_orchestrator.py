@@ -802,6 +802,11 @@ class DemoRunOrchestrator:
             plan_task = self._task_repository.get(plan_task_id)
             if plan_task is not None and plan_task.status == "failed":
                 message = self._task_error_message(plan_task.error, "Planning failed.")
+                sidebar_event = (
+                    "Planning failed: insufficient grounded retrieval"
+                    if "grounded" in message.lower()
+                    else f"Planning failed: {message}"
+                )
                 run.learning_path = None
                 self._mark_run_terminal(
                     run,
@@ -809,7 +814,7 @@ class DemoRunOrchestrator:
                     event_type="run_failed",
                     stage="planning_stage",
                     message=message,
-                    sidebar_event="Planning failed: insufficient grounded retrieval",
+                    sidebar_event=sidebar_event,
                     failure={"source": "planning_task", "task_id": plan_task.task_id, "message": message},
                 )
                 if "grounded" in message.lower():

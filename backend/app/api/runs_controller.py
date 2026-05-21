@@ -11,6 +11,7 @@ from .contracts import (
     RunEventsReader,
     RunFollowupHandler,
     RunSnapshotReader,
+    RunTasksReader,
 )
 from .dependencies import (
     get_run_creation_handler,
@@ -19,6 +20,7 @@ from .dependencies import (
     get_run_events_reader,
     get_run_followup_handler,
     get_run_snapshot_reader,
+    get_run_tasks_reader,
 )
 from .schemas import (
     CancelRunResponse,
@@ -30,6 +32,7 @@ from .schemas import (
     RegenerateCardResponse,
     RunEventsListResponse,
     RunSnapshotResponse,
+    RunTasksListResponse,
 )
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
@@ -82,6 +85,20 @@ async def list_run_events(
         after_event_id=after_event_id,
     )
     return RunEventsListResponse.model_validate({"run_id": run_id, "events": events})
+
+
+@router.get("/{run_id}/tasks", response_model=RunTasksListResponse)
+async def list_run_tasks(
+    run_id: str,
+    reader: RunTasksReader = Depends(get_run_tasks_reader),
+) -> RunTasksListResponse:
+    tasks = await reader.get_run_tasks(run_id)
+    if tasks is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Run '{run_id}' was not found.",
+        )
+    return RunTasksListResponse.model_validate({"run_id": run_id, "tasks": tasks})
 
 
 @router.post("/{run_id}/cancel", response_model=CancelRunResponse)

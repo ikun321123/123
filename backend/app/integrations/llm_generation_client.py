@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import socket
 import ssl
@@ -12,6 +13,8 @@ from urllib import error, request
 
 from app.domain import validate_schema_payload
 from pydantic import ValidationError
+
+logger = logging.getLogger(__name__)
 
 
 def _is_truthy(value: str | None) -> bool:
@@ -177,24 +180,91 @@ class LlmGenerationClient:
             grounding_payload=grounding_payload,
             schema_name=schema_name,
         )
-        response_payload = await asyncio.to_thread(self._post_json, payload)
+        start = time.perf_counter()
+        logger.info(
+            "LLM request started task_type=%s schema_name=%s api_style=%s model=%s",
+            task_type,
+            schema_name,
+            self.api_style,
+            self.model,
+        )
+        try:
+            response_payload = await asyncio.to_thread(self._post_json, payload)
+        except Exception:
+            elapsed_ms = int((time.perf_counter() - start) * 1000)
+            logger.exception(
+                "LLM request failed task_type=%s schema_name=%s api_style=%s model=%s elapsed_ms=%s",
+                task_type,
+                schema_name,
+                self.api_style,
+                self.model,
+                elapsed_ms,
+            )
+            raise
         try:
             content = self._extract_response_content(response_payload)
         except LlmGenerationError as exc:
+            elapsed_ms = int((time.perf_counter() - start) * 1000)
+            logger.exception(
+                "LLM normalization failed task_type=%s schema_name=%s api_style=%s model=%s elapsed_ms=%s",
+                task_type,
+                schema_name,
+                self.api_style,
+                self.model,
+                elapsed_ms,
+            )
             raise LlmGenerationError(
                 f"LLM response normalization failed for '{schema_name}': {exc}"
             ) from exc
         if not isinstance(content, dict):
+            elapsed_ms = int((time.perf_counter() - start) * 1000)
+            logger.error(
+                "LLM response did not contain object task_type=%s schema_name=%s api_style=%s model=%s elapsed_ms=%s content_type=%s",
+                task_type,
+                schema_name,
+                self.api_style,
+                self.model,
+                elapsed_ms,
+                type(content).__name__,
+            )
             raise LlmGenerationError("LLM response did not contain a structured JSON object.")
         content = self._apply_schema_compatibility(schema_name=schema_name, content=content)
         try:
-            return validate_schema_payload(schema_name, content)
+            normalized = validate_schema_payload(schema_name, content)
         except ValidationError as exc:
+            elapsed_ms = int((time.perf_counter() - start) * 1000)
+            logger.exception(
+                "LLM schema validation failed task_type=%s schema_name=%s api_style=%s model=%s elapsed_ms=%s",
+                task_type,
+                schema_name,
+                self.api_style,
+                self.model,
+                elapsed_ms,
+            )
             raise LlmGenerationError(
                 f"LLM response failed schema validation for '{schema_name}': {exc}"
             ) from exc
         except Exception as exc:  # pragma: no cover - exact pydantic shape is covered elsewhere
+            elapsed_ms = int((time.perf_counter() - start) * 1000)
+            logger.exception(
+                "LLM unexpected validation failure task_type=%s schema_name=%s api_style=%s model=%s elapsed_ms=%s",
+                task_type,
+                schema_name,
+                self.api_style,
+                self.model,
+                elapsed_ms,
+            )
             raise LlmGenerationError(f"LLM response failed schema validation for '{schema_name}'.") from exc
+        elapsed_ms = int((time.perf_counter() - start) * 1000)
+        logger.info(
+            "LLM request succeeded task_type=%s schema_name=%s api_style=%s model=%s elapsed_ms=%s",
+            task_type,
+            schema_name,
+            self.api_style,
+            self.model,
+            elapsed_ms,
+        )
+        return normalized
 
     def _post_json(self, payload: dict[str, object]) -> dict[str, object]:
         last_error: Exception | None = None

@@ -194,26 +194,22 @@ class TaskWorker:
             raise ValueError(f"Task '{task.task_id}' is missing target_card_type.")
 
         if extended:
-            cards = await self._generation_agent_client.generate_extended_cards(
+            return await self._generation_agent_client.generate_card_for_slot(
                 run_id=task.run_id,
                 stage_id=task.stage_id,
                 learner_profile=deepcopy(run.learner_profile),
                 snapshot=snapshot,
                 learning_path=learning_path,
+                card_type=target_card_type,
             )
-        else:
-            cards = await self._generation_agent_client.generate_stage_cards(
-                run_id=task.run_id,
-                stage_id=task.stage_id,
-                learner_profile=deepcopy(run.learner_profile),
-                snapshot=snapshot,
-                learning_path=learning_path,
-            )
-
-        for card in cards:
-            if str(card.card_type) == target_card_type:
-                return card
-        raise ValueError(f"Card type '{target_card_type}' was not generated for task '{task.task_id}'.")
+        return await self._generation_agent_client.generate_card_for_slot(
+            run_id=task.run_id,
+            stage_id=task.stage_id,
+            learner_profile=deepcopy(run.learner_profile),
+            snapshot=snapshot,
+            learning_path=learning_path,
+            card_type=target_card_type,
+        )
 
     @staticmethod
     def _learner_profile_with_followup(run, task: QueueTask) -> dict[str, Any]:

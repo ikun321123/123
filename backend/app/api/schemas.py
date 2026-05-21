@@ -79,6 +79,30 @@ class RunEventsListResponse(BaseModel):
     events: list[RunEventResponse]
 
 
+class RunTaskResponse(ApiEnvelope):
+    task_id: str
+    run_id: str
+    task_type: str
+    stage_id: str
+    target_card_type: str | None = None
+    generation_revision: int
+    snapshot_id: str | None = None
+    status: str
+    attempt: int = 0
+    max_attempts: int = 1
+    depends_on: list[str] = Field(default_factory=list)
+    payload: dict[str, Any] = Field(default_factory=dict)
+    result: dict[str, Any] | None = None
+    error: dict[str, Any] | str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class RunTasksListResponse(BaseModel):
+    run_id: str
+    tasks: list[RunTaskResponse]
+
+
 class CancelRunResponse(ApiEnvelope):
     run_id: str
     status: str

@@ -13,6 +13,7 @@ from .contracts import (
     RunEventsReader,
     RunFollowupHandler,
     RunSnapshotReader,
+    RunTasksReader,
 )
 
 _SERVICE_CONTAINER_KEY = "api_services"
@@ -61,6 +62,13 @@ def get_run_events_reader(request: Request) -> RunEventsReader:
     if services.run_events_reader is None:
         raise _missing_dependency("run_events_reader")
     return services.run_events_reader
+
+
+def get_run_tasks_reader(request: Request) -> RunTasksReader:
+    services = get_api_services(request)
+    if services.run_tasks_reader is None:
+        raise _missing_dependency("run_tasks_reader")
+    return services.run_tasks_reader
 
 
 def get_run_cancellation_handler(request: Request) -> RunCancellationHandler:

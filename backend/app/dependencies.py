@@ -84,6 +84,23 @@ class RunEventsReaderAdapter:
         )
 
 
+class RunTasksReaderAdapter:
+    def __init__(
+        self,
+        run_repository: InMemoryRunRepository,
+        task_repository: InMemoryTaskRepository,
+    ) -> None:
+        self._run_repository = run_repository
+        self._task_repository = task_repository
+
+    async def get_run_tasks(self, run_id: str) -> list[dict[str, Any]] | None:
+        run = self._run_repository.get_by_run_id(run_id)
+        if run is None:
+            return None
+        tasks = self._task_repository.list_by_run(run_id)
+        return [task.to_dict() for task in tasks]
+
+
 class RunCancellationHandlerAdapter:
     def __init__(
         self,
@@ -343,6 +360,9 @@ class DependencyContainer:
 
     def create_run_events_reader(self) -> RunEventsReaderAdapter:
         return RunEventsReaderAdapter(self.event_repository)
+
+    def create_run_tasks_reader(self) -> RunTasksReaderAdapter:
+        return RunTasksReaderAdapter(self.run_repository, self.task_repository)
 
     def create_run_cancellation_handler(self) -> RunCancellationHandlerAdapter:
         return RunCancellationHandlerAdapter(

@@ -4,6 +4,7 @@ import os
 import ssl
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from urllib import error
 
@@ -398,6 +399,82 @@ class TestLlmGenerationClient(unittest.TestCase):
 
         self.assertEqual(client.calls, 2)
         self.assertEqual(payload["output"]["path_title"], "Plan")
+
+    def test_generate_structured_json_logs_request_lifecycle_on_success(self) -> None:
+        class _StubClient(LlmGenerationClient):
+            def _post_json(self, payload: dict[str, object]) -> dict[str, object]:
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": (
+                                    '{"path_title":"Plan","estimated_total_time":"15 minutes",'
+                                    '"current_stage_index":1,"stages":[{"stage_id":"stage_1","label":"Focus",'
+                                    '"status":"current","goal":"Learn basics"}]}'
+                                )
+                            }
+                        }
+                    ]
+                }
+
+        client = _StubClient(
+            api_key="k",
+            base_url="https://open.bigmodel.cn/api/paas/v4",
+            model="glm-5.1",
+            api_style="chat_completions",
+            timeout_seconds=30,
+        )
+
+        with patch("app.integrations.llm_generation_client.logger") as logger_mock:
+            import asyncio
+
+            payload = asyncio.run(
+                client.generate_structured_json(
+                    task_type="planning_task",
+                    system_prompt="system",
+                    task_context={"stage_id": "stage_1"},
+                    grounding_payload={"unit_ids": ["u1"]},
+                    schema_name="learning_path",
+                )
+            )
+
+        self.assertEqual(payload["path_title"], "Plan")
+        self.assertGreaterEqual(logger_mock.info.call_count, 2)
+        start_message = logger_mock.info.call_args_list[0].args[0]
+        finish_message = logger_mock.info.call_args_list[-1].args[0]
+        self.assertIn("LLM request started", start_message)
+        self.assertIn("LLM request succeeded", finish_message)
+
+    def test_generate_structured_json_logs_failure_context(self) -> None:
+        class _StubClient(LlmGenerationClient):
+            def _post_json(self, payload: dict[str, object]) -> dict[str, object]:
+                raise LlmGenerationError("upstream timeout")
+
+        client = _StubClient(
+            api_key="k",
+            base_url="https://open.bigmodel.cn/api/paas/v4",
+            model="glm-5.1",
+            api_style="chat_completions",
+            timeout_seconds=30,
+        )
+
+        with patch("app.integrations.llm_generation_client.logger") as logger_mock:
+            with self.assertRaises(LlmGenerationError):
+                import asyncio
+
+                asyncio.run(
+                    client.generate_structured_json(
+                        task_type="card_generation_task",
+                        system_prompt="system",
+                        task_context={"card_type": "concept_explainer"},
+                        grounding_payload={"unit_ids": ["u1"]},
+                        schema_name="concept_explainer_body",
+                    )
+                )
+
+        self.assertGreaterEqual(logger_mock.exception.call_count, 1)
+        failure_message = logger_mock.exception.call_args_list[-1].args[0]
+        self.assertIn("LLM request failed", failure_message)
 
 
 class TestCreateRunLlmValidation(unittest.TestCase):
