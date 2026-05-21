@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from uuid import uuid4
 
 from app.domain import validate_schema_payload
@@ -110,6 +111,171 @@ EXTENDED_CARD_SLOTS: tuple[_CardSlotDefinition, ...] = (
         refresh_label=None,
     ),
 )
+
+_BODY_PROMPT_SPECS: dict[str, dict[str, object]] = {
+    "concept_explainer_body": {
+        "required_fields": (
+            "body_type",
+            "diagnosis",
+            "core_explanation",
+            "key_points",
+            "common_traps",
+            "mini_example",
+            "next_bridge",
+        ),
+        "example": {
+            "body_type": "concept_explainer_body",
+            "diagnosis": {
+                "weak_point_summary": "The learner is mixing traversal order with search strategy.",
+                "why_this_happens": "They remember terms separately but have not connected order, structure, and purpose.",
+            },
+            "core_explanation": {
+                "headline": "Separate layer expansion from path-first exploration",
+                "paragraphs": [
+                    "BFS expands level by level and usually uses a queue.",
+                    "DFS follows one path deeply before backtracking.",
+                ],
+            },
+            "key_points": [
+                "BFS is layer oriented",
+                "DFS is path oriented",
+            ],
+            "common_traps": [
+                "Treating preorder as the same thing as BFS",
+            ],
+            "mini_example": {
+                "prompt": "Which approach naturally finds the shortest path in an unweighted graph?",
+                "answer": "BFS",
+            },
+            "next_bridge": "Use the map next to connect the terms visually.",
+        },
+    },
+    "knowledge_map_body": {
+        "required_fields": (
+            "body_type",
+            "map_title",
+            "map_mode",
+            "nodes",
+            "edges",
+            "focus_nodes",
+            "reading_hint",
+        ),
+        "example": {
+            "body_type": "knowledge_map_body",
+            "map_title": "Traversal and search relationship map",
+            "map_mode": "concept_graph",
+            "nodes": [
+                {"id": "bfs", "label": "BFS", "kind": "method"},
+                {"id": "queue", "label": "Queue", "kind": "structure"},
+            ],
+            "edges": [
+                {"from": "bfs", "to": "queue", "label": "uses"},
+            ],
+            "focus_nodes": ["bfs"],
+            "reading_hint": "Focus on how the data structure drives the visit order.",
+        },
+    },
+    "practice_set_body": {
+        "required_fields": (
+            "body_type",
+            "goal",
+            "difficulty",
+            "questions",
+            "success_criteria",
+            "next_bridge",
+        ),
+        "example": {
+            "body_type": "practice_set_body",
+            "goal": "Check whether the learner can separate BFS from DFS.",
+            "difficulty": "foundation",
+            "questions": [
+                {
+                    "question_id": "q_001",
+                    "type": "single_answer",
+                    "prompt": "Which search expands in layers?",
+                    "options": ["BFS", "DFS"],
+                    "answer": "BFS",
+                    "hint": "Think about queues.",
+                }
+            ],
+            "success_criteria": "The learner can explain both order and data structure.",
+            "next_bridge": "Compare your answer with the explanation card.",
+        },
+    },
+    "code_demo_body": {
+        "required_fields": (
+            "body_type",
+            "language",
+            "scenario",
+            "snippet",
+            "line_notes",
+            "implementation_focus",
+            "common_bug",
+            "next_bridge",
+        ),
+        "example": {
+            "body_type": "code_demo_body",
+            "language": "cpp",
+            "scenario": "Show preorder traversal.",
+            "snippet": "visit(root);",
+            "line_notes": [{"line_ref": "visit(root);", "note": "This makes the order preorder."}],
+            "implementation_focus": ["visit order"],
+            "common_bug": "Moving visit changes the traversal type.",
+            "next_bridge": "Explain the order in plain language after reading the code.",
+        },
+    },
+    "extension_reading_body": {
+        "required_fields": (
+            "body_type",
+            "reading_items",
+        ),
+        "example": {
+            "body_type": "extension_reading_body",
+            "reading_items": [
+                {
+                    "title": "Compare BFS and DFS in problem solving",
+                    "why_it_matters": "Connects the concept to strategy choice.",
+                }
+            ],
+        },
+    },
+    "project_brief_body": {
+        "required_fields": (
+            "body_type",
+            "project_title",
+            "goal",
+            "deliverables",
+        ),
+        "example": {
+            "body_type": "project_brief_body",
+            "project_title": "Build a tiny traversal study demo",
+            "goal": "Turn the weak topic into one small applied task.",
+            "deliverables": [
+                "Draw the structure",
+                "Implement one traversal",
+                "Explain the choice of queue or stack",
+            ],
+        },
+    },
+    "media_asset_body": {
+        "required_fields": (
+            "body_type",
+            "format",
+            "scenes",
+        ),
+        "example": {
+            "body_type": "media_asset_body",
+            "format": "storyboard",
+            "scenes": [
+                {
+                    "scene": 1,
+                    "visual": "A tree expanding level by level",
+                    "narration": "BFS sweeps outward one layer at a time.",
+                }
+            ],
+        },
+    },
+}
 
 
 class GenerationAgentClient:
@@ -270,13 +436,9 @@ class GenerationAgentClient:
                 learning_path=learning_path,
                 stage_id=stage_id,
             )
-        return await self._llm_client.generate_structured_json(
+        body = await self._llm_client.generate_structured_json(
             task_type="card_generation_task",
-            system_prompt=(
-                "Generate only the requested card body as grounded JSON. "
-                "Use the frozen retrieval snapshot and learner profile. "
-                "Do not invent citations or card shell fields."
-            ),
+            system_prompt=self._build_body_system_prompt(slot),
             task_context={
                 "card_type": slot.card_type,
                 "schema_name": slot.schema_name,
@@ -287,6 +449,35 @@ class GenerationAgentClient:
             grounding_payload=snapshot.to_dict(),
             schema_name=slot.schema_name,
         )
+        return self._unwrap_generated_body(body, schema_name=slot.schema_name)
+
+    def _build_body_system_prompt(self, slot: _CardSlotDefinition) -> str:
+        prompt_spec = _BODY_PROMPT_SPECS[slot.schema_name]
+        required_fields = ", ".join(f'"{field}"' for field in prompt_spec["required_fields"])
+        example = json.dumps(prompt_spec["example"], ensure_ascii=True)
+        return (
+            "Generate only the requested card body as grounded JSON. "
+            "Use the frozen retrieval snapshot and learner profile. "
+            "Do not invent citations or card shell fields. "
+            "Return exactly one top-level JSON object that already matches the target schema. "
+            f'The top-level object must include "body_type": "{slot.schema_name}" and the required fields: {required_fields}. '
+            'Do not wrap the body inside "answer", "schema_name", "card_type", or another object named after the schema. '
+            "Do not add extra top-level fields beyond the schema. "
+            "If optional refresh metadata is not needed, omit it. "
+            f"Valid example: {example}"
+        )
+
+    def _unwrap_generated_body(self, payload: dict[str, object], *, schema_name: str) -> dict[str, object]:
+        body = payload
+        while isinstance(body, dict):
+            if schema_name in body and isinstance(body[schema_name], dict):
+                body = body[schema_name]
+                continue
+            if "answer" in body and isinstance(body["answer"], dict):
+                body = body["answer"]
+                continue
+            break
+        return body
 
     def _build_learning_path_card(
         self,

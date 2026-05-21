@@ -220,6 +220,86 @@ class TestGenerationAgentClient(unittest.TestCase):
         self.assertEqual(generated_card.card_type, "learning_path")
         self.assertEqual(llm_client.calls, [])
 
+    def test_generation_agent_unwraps_schema_named_body_envelope(self) -> None:
+        llm_client = _RecordingLlmClient(
+            responses={
+                "practice_set_body": {
+                    "practice_set_body": load_fixture("model_outputs", "practice_set_valid.json"),
+                },
+            }
+        )
+        client = GenerationAgentClient(llm_client=llm_client)
+
+        generated_card = asyncio.run(
+            client.generate_card_for_slot(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["tree", "graph"]},
+                snapshot=self.snapshot,
+                learning_path=self.learning_path,
+                card_type="practice_set",
+            )
+        )
+
+        self.assertEqual(generated_card.status, "ready")
+        self.assertEqual(generated_card.body["body_type"], "practice_set_body")
+
+    def test_generation_agent_unwraps_nested_answer_and_schema_envelopes(self) -> None:
+        llm_client = _RecordingLlmClient(
+            responses={
+                "media_asset_body": {
+                    "answer": {
+                        "media_asset_body": load_fixture("model_outputs", "media_asset_valid.json"),
+                    }
+                },
+            }
+        )
+        client = GenerationAgentClient(llm_client=llm_client)
+
+        generated_card = asyncio.run(
+            client.generate_card_for_slot(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["tree", "graph"]},
+                snapshot=self.snapshot,
+                learning_path=self.learning_path,
+                card_type="media_asset",
+            )
+        )
+
+        self.assertEqual(generated_card.status, "ready")
+        self.assertEqual(generated_card.body["body_type"], "media_asset_body")
+
+    def test_generation_agent_prompt_requires_top_level_body_and_forbids_common_wrappers(self) -> None:
+        llm_client = _RecordingLlmClient(
+            responses={
+                "project_brief_body": {
+                    **load_fixture("model_outputs", "project_brief_valid.json"),
+                },
+            }
+        )
+        client = GenerationAgentClient(llm_client=llm_client)
+
+        generated_card = asyncio.run(
+            client.generate_card_for_slot(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["tree", "graph"]},
+                snapshot=self.snapshot,
+                learning_path=self.learning_path,
+                card_type="project_brief",
+            )
+        )
+
+        self.assertEqual(generated_card.status, "ready")
+        prompt = llm_client.calls[0]["system_prompt"]
+        self.assertIn("Return exactly one top-level JSON object", prompt)
+        self.assertIn('"body_type": "project_brief_body"', prompt)
+        self.assertIn("Do not wrap the body inside", prompt)
+        self.assertIn('"answer"', prompt)
+        self.assertIn('"schema_name"', prompt)
+        self.assertIn('"card_type"', prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

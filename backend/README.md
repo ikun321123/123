@@ -16,3 +16,35 @@
 - `docs/2026-05-09-backend-state-machine.md`
 - `docs/2026-05-09-backend-api-and-sse-contract.md`
 
+## Live GLM Regression Test
+
+The live GLM regression test is optional and skipped by default.
+
+It verifies that the real `glm-5.1` card-generation path completes successfully and that the schema-sensitive card bodies remain `ready`, including:
+
+- `knowledge_map`
+- `practice_set`
+- `extension_reading`
+- `project_brief`
+- `media_asset`
+
+Required environment variables:
+
+- `LIVE_LLM_REGRESSION=true`
+- `LLM_ENABLED=true`
+- `LLM_API_STYLE=chat_completions`
+- `LLM_API_KEY`
+- `LLM_BASE_URL`
+- `LLM_MODEL`
+
+Example command:
+
+```powershell
+$env:LIVE_LLM_REGRESSION='true'
+$env:LLM_ENABLED='true'
+$env:LLM_API_STYLE='chat_completions'
+$env:LLM_API_KEY='your_real_key'
+$env:LLM_BASE_URL='https://open.bigmodel.cn/api/paas/v4'
+$env:LLM_MODEL='glm-5.1'
+./.venv/Scripts/python -m unittest tests.test_live_glm_card_generation
+```
