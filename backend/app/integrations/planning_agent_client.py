@@ -28,7 +28,24 @@ class PlanningAgentClient:
             task_type="planning_task",
             system_prompt=(
                 "Create a grounded learning path using only the frozen retrieval snapshot. "
-                "Return valid learning_path JSON with a practical first stage and a clear next stage."
+                "Return only a single valid JSON object that matches the learning_path schema. "
+                "The top-level JSON object must contain these fields directly: "
+                "\"path_title\": string, "
+                "\"estimated_total_time\": string, "
+                "\"current_stage_index\": integer, "
+                "\"stages\": array of objects. "
+                "Each object inside \"stages\" must contain exactly these fields: "
+                "\"stage_id\": string, "
+                "\"label\": string, "
+                "\"status\": string, "
+                "\"goal\": string. "
+                "Do not include alternate or extra stage fields such as "
+                "\"stage_title\", \"stage_description\", \"estimated_time\", \"unit_ids\", or \"resource_styles\". "
+                "Do not wrap the result in a top-level \"learning_path\" property. "
+                "Do not wrap the JSON in markdown fences. "
+                "Do not include any explanation, preface, or trailing text. "
+                "Use double-quoted JSON keys and string values. "
+                "Provide a practical first stage and a clear next stage."
             ),
             task_context={
                 "learner_profile": learner_profile,

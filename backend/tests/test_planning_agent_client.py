@@ -96,6 +96,21 @@ class TestPlanningAgentClient(unittest.TestCase):
                 "affinity_buckets": snapshot.affinity_buckets,
             },
         )
+        self.assertIn("Return only a single valid JSON object", call["system_prompt"])
+        self.assertIn("Do not wrap the result in a top-level \"learning_path\" property", call["system_prompt"])
+        self.assertIn("The top-level JSON object must contain these fields directly", call["system_prompt"])
+        self.assertIn("\"path_title\": string", call["system_prompt"])
+        self.assertIn("\"estimated_total_time\": string", call["system_prompt"])
+        self.assertIn("\"current_stage_index\": integer", call["system_prompt"])
+        self.assertIn("\"stages\": array of objects", call["system_prompt"])
+        self.assertIn("Each object inside \"stages\" must contain exactly these fields", call["system_prompt"])
+        self.assertIn("\"stage_id\": string", call["system_prompt"])
+        self.assertIn("\"label\": string", call["system_prompt"])
+        self.assertIn("\"status\": string", call["system_prompt"])
+        self.assertIn("\"goal\": string", call["system_prompt"])
+        self.assertIn("\"stage_title\", \"stage_description\", \"estimated_time\", \"unit_ids\", or \"resource_styles\"", call["system_prompt"])
+        self.assertIn("Do not wrap the JSON in markdown fences", call["system_prompt"])
+        self.assertIn("Do not include any explanation", call["system_prompt"])
 
     def test_planning_agent_rejects_empty_retrieval_snapshot_before_planning(self) -> None:
         llm_client = _StubLlmClient(
