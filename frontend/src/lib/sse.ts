@@ -16,6 +16,7 @@ export function connectRunStream(
     "run_created",
     "run_status",
     "profile_ready",
+    "profile_updated",
     "snapshot_frozen",
     "path_ready",
     "card_ready",

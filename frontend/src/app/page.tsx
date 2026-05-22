@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 
 import { PageShell } from "@/src/components/layout/PageShell";
 import { CopilotSidebar } from "@/src/components/sidebar/CopilotSidebar";
@@ -29,6 +30,7 @@ const DEFAULT_CREATE_PAYLOAD: Omit<CreateRunPayload, "user_input"> = {
   time_budget: "7_days",
   preferred_resource_style: ["explanation", "quiz", "code-demo"],
   course_scope: ["tree", "graph", "sorting"],
+  student_id: "student_demo_001",
 };
 
 function buildIdempotencyKey() {
@@ -107,6 +109,7 @@ export default function HomePage() {
     if (
       message.event === "run_status" ||
       message.event === "profile_ready" ||
+      message.event === "profile_updated" ||
       message.event === "snapshot_frozen" ||
       message.event === "path_ready" ||
       message.event === "card_ready" ||
@@ -264,7 +267,12 @@ export default function HomePage() {
 
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "flex-end", padding: "12px 24px 0" }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", padding: "12px 24px 0" }}>
+        {run?.run_id ? (
+          <Link href={`/runs/${run.run_id}/profile`}>
+            View learner profile
+          </Link>
+        ) : null}
         <button disabled={!canCancel} onClick={handleCancelRun} type="button">
           {isCancelling || run?.status === "cancelling" ? "Cancelling..." : "Cancel run"}
         </button>
@@ -274,6 +282,7 @@ export default function HomePage() {
           <CopilotSidebar
             mode={composerMode}
             runId={run?.run_id ?? null}
+            learnerProfile={run?.learner_profile ?? null}
             inputSummary={inputSummary}
             events={events}
             draft={draft}

@@ -1,0 +1,131 @@
+.page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  gap: 24px;
+  background:
+    radial-gradient(circle at top left, rgba(211, 226, 255, 0.7), transparent 34%),
+    linear-gradient(180deg, #f6f1e8 0%, #fbfaf7 48%, #f4f7fb 100%);
+  padding: 32px 28px 48px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #8a4d1f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: #182333;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.meta {
+  margin: 8px 0 0;
+  color: #4e5d73;
+  font-size: 14px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card,
+.emptyState,
+.historyShell {
+  border: 1px solid rgba(24, 35, 51, 0.1);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 14px 40px rgba(24, 35, 51, 0.08);
+}
+
+.card {
+  display: flex;
+  min-height: 188px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.cardLabel {
+  margin: 0;
+  color: #8a4d1f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cardValue {
+  margin: 0;
+  color: #182333;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+.cardSummary,
+.cardEvidence,
+.historyText,
+.emptyText {
+  margin: 0;
+  color: #405063;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.emptyState,
+.historyShell {
+  padding: 24px;
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.historyItem {
+  border-top: 1px solid rgba(24, 35, 51, 0.08);
+  padding-top: 12px;
+}
+
+.historyMeta {
+  margin: 0 0 6px;
+  color: #8a4d1f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.emptyTitle,
+.historyTitle {
+  margin: 0 0 8px;
+  color: #182333;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 24px 16px 36px;
+  }
+}

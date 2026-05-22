@@ -4,6 +4,7 @@ import asyncio
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from app.domain import learner_profile_value
 from app.domain.models import QueueTask, ResourceCard, RetrievalSnapshot
 from app.integrations.llm_generation_client import LlmGenerationClient
 from app.integrations.quality_check_client import QualityCheckClient
@@ -28,6 +29,8 @@ class DemoRunOrchestrator:
         task_queue=None,
         task_repository: InMemoryTaskRepository | None = None,
         retrieval_snapshot_repository: InMemoryRetrievalSnapshotRepository | None = None,
+        student_profile_repository=None,
+        learner_profile_update_service=None,
     ) -> None:
         self._run_repository = run_repository
         self._event_repository = event_repository
@@ -38,6 +41,8 @@ class DemoRunOrchestrator:
         self._task_queue = task_queue
         self._task_repository = task_repository
         self._retrieval_snapshot_repository = retrieval_snapshot_repository
+        self._student_profile_repository = student_profile_repository
+        self._learner_profile_update_service = learner_profile_update_service
 
     async def advance_run(self, run_id: str) -> None:
         if self._task_queue is not None and self._task_repository is not None:
@@ -92,8 +97,16 @@ class DemoRunOrchestrator:
             snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         elif self._retrieval_client is not None:
             run.retrieval_snapshot_summary = self._retrieval_client.freeze_snapshot(
-                weak_topics=list(run.learner_profile.get("weak_topics", [])),
-                preferred_resource_style=list(run.learner_profile.get("preferred_resource_style", [])),
+                weak_topics=list(
+                    learner_profile_value(run.learner_profile, "weak_topics", [])
+                ),
+                preferred_resource_style=list(
+                    learner_profile_value(
+                        run.learner_profile,
+                        "resource_preference",
+                        [],
+                    )
+                ),
             )
             snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         else:
@@ -319,6 +332,11 @@ class DemoRunOrchestrator:
 
         stage_id = run.current_stage
         now = datetime.now(UTC).isoformat()
+        if self._learner_profile_update_service is not None:
+            run.learner_profile = self._learner_profile_update_service.apply_followup(
+                run.learner_profile,
+                message,
+            )
         run.updated_at = now
         run.append_sidebar_event("Applying followup to current stage")
 
@@ -332,6 +350,18 @@ class DemoRunOrchestrator:
         run.status = "streaming"
         run.updated_at = datetime.now(UTC).isoformat()
         self._run_repository.save(run)
+        self._sync_student_profile(run, source="followup")
+        self._append_event(
+            run_id,
+            "profile_updated",
+            "profile_stage",
+            {
+                "message": "Learner profile updated from followup.",
+                "student_id": run.student_id,
+                "changes": self._latest_profile_changes(run),
+            },
+            run.updated_at,
+        )
 
         for card in refreshed_cards:
             self._append_event(
@@ -555,10 +585,27 @@ class DemoRunOrchestrator:
         now = datetime.now(UTC).isoformat()
         run.status = "streaming"
         run.updated_at = now
+        if self._learner_profile_update_service is not None:
+            run.learner_profile = self._learner_profile_update_service.apply_followup(
+                run.learner_profile,
+                message,
+            )
         run.learner_profile["followup_message"] = message
         run.retrieval_snapshot_summary = None
         run.append_sidebar_event("Applying followup to current stage")
         self._run_repository.save(run)
+        self._sync_student_profile(run, source="followup")
+        self._append_event(
+            run_id,
+            "profile_updated",
+            "profile_stage",
+            {
+                "message": "Learner profile updated from followup.",
+                "student_id": run.student_id,
+                "changes": self._latest_profile_changes(run),
+            },
+            run.updated_at,
+        )
 
         graph = self._enqueue_stage_generation_graph(
             run,
@@ -734,6 +781,27 @@ class DemoRunOrchestrator:
             "plan_task_id": plan_task_id,
             "quality_task_id": quality_task_id,
         }
+
+    def _sync_student_profile(self, run, *, source: str) -> None:
+        if self._student_profile_repository is None or not getattr(run, "student_id", None):
+            return
+        self._student_profile_repository.upsert(
+            student_id=run.student_id,
+            learner_profile=run.learner_profile,
+            source=source,
+        )
+
+    def _latest_profile_changes(self, run) -> list[dict]:
+        if self._student_profile_repository is None or not getattr(run, "student_id", None):
+            return []
+        stored = self._student_profile_repository.get(run.student_id)
+        if stored is None:
+            return []
+        history = stored.get("profile_history", [])
+        if not history:
+            return []
+        latest_entry = history[-1]
+        return list(latest_entry.get("changes", []))
 
     async def _emit_path_and_card_events(
         self,

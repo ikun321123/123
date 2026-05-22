@@ -4,6 +4,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
 
+from app.domain import learner_profile_value
 from app.domain.models import ResourceCard, RetrievalSnapshot
 from app.domain.models.task import QueueTask
 from app.integrations.generation_agent_client import GenerationAgentClient
@@ -149,8 +150,10 @@ class TaskWorker:
         if self._retrieval_client is None:
             raise ValueError("freeze_snapshot_task requires a retrieval client or payload.snapshot")
         return self._retrieval_client.freeze_snapshot(
-            weak_topics=list(run.learner_profile.get("weak_topics", [])),
-            preferred_resource_style=list(run.learner_profile.get("preferred_resource_style", [])),
+            weak_topics=list(learner_profile_value(run.learner_profile, "weak_topics", [])),
+            preferred_resource_style=list(
+                learner_profile_value(run.learner_profile, "resource_preference", [])
+            ),
         )
 
     def _get_snapshot(self, task: QueueTask) -> RetrievalSnapshot:

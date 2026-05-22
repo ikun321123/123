@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 
+from app.domain import create_learner_profile
 from app.integrations.llm_generation_client import LlmGenerationClient
 
 
@@ -19,6 +21,7 @@ class CreateRunCommand:
     preferred_resource_style: list[str] | None = None
     course_scope: list[str] | None = None
     idempotency_key: str | None = None
+    student_id: str | None = None
 
 
 @dataclass(slots=True)
@@ -32,9 +35,16 @@ class CreateRunResult:
 
 
 class CreateRunService:
-    def __init__(self, run_repository: Any, event_repository: Any) -> None:
+    def __init__(
+        self,
+        run_repository: Any,
+        event_repository: Any,
+        *,
+        student_profile_repository: Any | None = None,
+    ) -> None:
         self._run_repository = run_repository
         self._event_repository = event_repository
+        self._student_profile_repository = student_profile_repository
 
     def execute(self, command: CreateRunCommand) -> CreateRunResult:
         if command.idempotency_key:
@@ -54,20 +64,14 @@ class CreateRunService:
         now = datetime.now(UTC)
         run_id = f"run_{uuid4().hex[:12]}"
         stage_id = "stage_1_foundation"
+        learner_profile = self._build_learner_profile(command)
         run = {
             "run_id": run_id,
             "idempotency_key": command.idempotency_key,
+            "student_id": command.student_id,
             "status": "pending",
             "current_stage": stage_id,
-            "learner_profile": {
-                "weak_topics": command.course_scope or ["tree", "graph", "sorting"],
-                "goal_type": command.goal_type or "unknown",
-                "goal_depth": "foundation_to_practice",
-                "time_budget": command.time_budget or "unspecified",
-                "preferred_resource_style": command.preferred_resource_style or [],
-                "prior_knowledge": "partial",
-                "common_mistake_signals": [],
-            },
+            "learner_profile": learner_profile,
             "retrieval_snapshot_summary": None,
             "learning_path": {
                 "path_title": "学习路径待生成",
@@ -95,6 +99,12 @@ class CreateRunService:
             "updated_at": now.isoformat(),
         }
         self._run_repository.save(run)
+        if command.student_id and self._student_profile_repository is not None:
+            self._student_profile_repository.upsert(
+                student_id=command.student_id,
+                learner_profile=learner_profile,
+                source="create_run",
+            )
         self._event_repository.append(
             {
                 "event_id": f"evt_{uuid4().hex[:12]}",
@@ -112,6 +122,19 @@ class CreateRunService:
             stream_url=f"/api/runs/{run_id}/stream",
             poll_url=f"/api/runs/{run_id}",
             created_at=run["created_at"],
+        )
+
+    def _build_learner_profile(self, command: CreateRunCommand) -> dict[str, Any]:
+        if command.student_id and self._student_profile_repository is not None:
+            existing = self._student_profile_repository.get(command.student_id)
+            if existing is not None:
+                return deepcopy(existing["latest_profile"])
+
+        return create_learner_profile(
+            learning_goal=command.goal_type or "unknown",
+            weak_topics=command.course_scope or ["tree", "graph", "sorting"],
+            resource_preference=command.preferred_resource_style or [],
+            time_budget=command.time_budget or "unspecified",
         )
 
     def _validate_llm_configuration_if_enabled(self) -> None:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.domain import validate_schema_payload
+from app.domain import learner_profile_value, validate_schema_payload
 from app.domain.models import RetrievalSnapshot
 from app.integrations.retrieval_client import ensure_snapshot_has_grounding
 
@@ -63,7 +63,10 @@ class PlanningAgentClient:
         snapshot: RetrievalSnapshot,
         current_stage: str,
     ) -> dict[str, object]:
-        weak_topics = [str(topic) for topic in learner_profile.get("weak_topics", [])]
+        weak_topics = [
+            str(topic)
+            for topic in learner_profile_value(learner_profile, "weak_topics", [])
+        ]
         topic_text = " / ".join(weak_topics[:3]) if weak_topics else "core topics"
         unit_count = snapshot.unit_count
         duration = max(12, unit_count * 4)

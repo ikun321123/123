@@ -23,6 +23,7 @@ RunStatus = Literal[
 class Run:
     run_id: str
     idempotency_key: str | None = None
+    student_id: str | None = None
     status: RunStatus | str = "pending"
     current_stage: str = "run_created"
     generation_revision: int = 0
@@ -105,6 +106,7 @@ class Run:
         return cls(
             run_id=data["run_id"],
             idempotency_key=data.get("idempotency_key"),
+            student_id=data.get("student_id"),
             status=data.get("status", "pending"),
             current_stage=data.get("current_stage", "run_created"),
             generation_revision=data.get(
@@ -128,6 +130,7 @@ class Run:
         return {
             "run_id": self.run_id,
             "idempotency_key": self.idempotency_key,
+            "student_id": self.student_id,
             "status": self.status,
             "current_stage": self.current_stage,
             "generation_revision": self.generation_revision,

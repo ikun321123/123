@@ -1,3 +1,6 @@
+import Link from "next/link";
+
+import type { LearnerProfile } from "@/src/lib/types";
 import styles from "./copilot-sidebar.module.css";
 
 type ComposerMode = "create" | "followup";
@@ -5,6 +8,7 @@ type ComposerMode = "create" | "followup";
 interface CopilotSidebarProps {
   mode: ComposerMode;
   runId: string | null;
+  learnerProfile?: LearnerProfile | null;
   inputSummary: string;
   events: string[];
   draft: string;
@@ -18,6 +22,7 @@ interface CopilotSidebarProps {
 export function CopilotSidebar({
   mode,
   runId,
+  learnerProfile,
   inputSummary,
   events,
   draft,
@@ -28,6 +33,9 @@ export function CopilotSidebar({
   onSubmit,
 }: CopilotSidebarProps) {
   const isFollowupMode = mode === "followup";
+  const weakTopics = learnerProfile?.weak_topics?.value;
+  const resourcePreference = learnerProfile?.resource_preference?.value;
+  const learningGoal = learnerProfile?.learning_goal?.value;
 
   return (
     <div className={styles.sidebar}>
@@ -53,6 +61,39 @@ export function CopilotSidebar({
           {inputSummary || "No run has started yet. Begin with a topic, goal, or pain point you want help with."}
         </p>
       </div>
+
+      {runId && learnerProfile ? (
+        <div className={styles.section}>
+          <div className={styles.profileHeader}>
+            <h2 className={styles.sectionTitle}>Learner profile snapshot</h2>
+            <Link className={styles.profileLink} href={`/runs/${runId}/profile`}>
+              Open full profile
+            </Link>
+          </div>
+          <div className={styles.profileGrid}>
+            <div className={styles.profileCard}>
+              <p className={styles.profileLabel}>Goal</p>
+              <p className={styles.profileValue}>
+                {typeof learningGoal === "string" && learningGoal ? learningGoal : "Not available"}
+              </p>
+            </div>
+            <div className={styles.profileCard}>
+              <p className={styles.profileLabel}>Weak topics</p>
+              <p className={styles.profileValue}>
+                {Array.isArray(weakTopics) && weakTopics.length ? weakTopics.join(", ") : "Not available"}
+              </p>
+            </div>
+            <div className={styles.profileCard}>
+              <p className={styles.profileLabel}>Preferred resources</p>
+              <p className={styles.profileValue}>
+                {Array.isArray(resourcePreference) && resourcePreference.length
+                  ? resourcePreference.join(", ")
+                  : "Not available"}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>Key events</h2>

@@ -22,6 +22,7 @@ class CreateRunRequest(BaseModel):
     time_budget: str | None = None
     preferred_resource_style: list[str] = Field(default_factory=list)
     course_scope: list[str] = Field(default_factory=list)
+    student_id: str | None = None
 
 
 class FollowupRunRequest(BaseModel):
@@ -44,6 +45,14 @@ class RunSnapshotResponse(ApiEnvelope):
     created_at: datetime | None = None
     updated_at: datetime | None = None
     failure: FailureMetadata | None = None
+
+
+class StudentProfileResponse(ApiEnvelope):
+    student_id: str
+    latest_profile: dict[str, Any]
+    profile_history: list[dict[str, Any]] = Field(default_factory=list)
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
 
 class RegenerateCardRequest(BaseModel):

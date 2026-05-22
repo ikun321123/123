@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import json
 from uuid import uuid4
 
-from app.domain import validate_schema_payload
+from app.domain import learner_profile_value, validate_schema_payload
 from app.domain.models import ResourceCard, RetrievalSnapshot
 
 
@@ -639,7 +639,14 @@ class GenerationAgentClient:
         learning_path: dict[str, object],
         stage_id: str,
     ) -> dict[str, object]:
-        weak_topics = [str(topic) for topic in learner_profile.get("weak_topics", ["tree", "graph"])]
+        weak_topics = [
+            str(topic)
+            for topic in learner_profile_value(
+                learner_profile,
+                "weak_topics",
+                ["tree", "graph"],
+            )
+        ]
         topic_text = " and ".join(weak_topics[:2]) if weak_topics else "your current weak topics"
         if slot.card_type == "concept_explainer":
             return {

@@ -52,6 +52,7 @@ def create_app() -> FastAPI:
             run_snapshot_reader=container.create_run_snapshot_reader(),
             run_events_reader=container.create_run_events_reader(),
             run_tasks_reader=container.create_run_tasks_reader(),
+            student_profile_reader=container.create_student_profile_reader(),
             run_cancellation_handler=container.create_run_cancellation_handler(),
             run_card_regeneration_handler=container.create_run_card_regeneration_handler(),
             run_followup_handler=container.create_run_followup_handler(),

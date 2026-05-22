@@ -124,14 +124,35 @@ export interface LearningPath {
   stages: LearningPathStage[];
 }
 
+export interface LearnerProfileDimension {
+  value: string | string[];
+  summary?: string;
+  evidence?: string;
+  updated_at?: string;
+}
+
+export interface LearnerProfile {
+  major_background: LearnerProfileDimension;
+  learning_goal: LearnerProfileDimension;
+  knowledge_foundation: LearnerProfileDimension;
+  weak_topics: LearnerProfileDimension;
+  cognitive_style: LearnerProfileDimension;
+  resource_preference: LearnerProfileDimension;
+  common_mistakes?: LearnerProfileDimension;
+  time_budget?: LearnerProfileDimension;
+  last_updated_at?: string;
+  [key: string]: LearnerProfileDimension | string | undefined;
+}
+
 export interface RunSnapshot {
   run_id: string;
   status: RunStatus;
+  student_id?: string | null;
   current_stage: string;
   created_at: string;
   updated_at: string;
   idempotency_key?: string | null;
-  learner_profile?: Record<string, unknown>;
+  learner_profile?: LearnerProfile;
   retrieval_snapshot_summary?: {
     snapshot_id: string;
     knowledge_version: string;
@@ -155,6 +176,7 @@ export interface CreateRunPayload {
   time_budget: string;
   preferred_resource_style: string[];
   course_scope: string[];
+  student_id?: string;
 }
 
 export interface FollowupRunPayload {
@@ -201,4 +223,25 @@ export interface RegenerateCardResponse {
 export interface SseMessage {
   event: string;
   data: Record<string, unknown>;
+}
+
+export interface StudentProfileHistoryChange {
+  field: string;
+  previous_value: string | string[];
+  next_value: string | string[];
+}
+
+export interface StudentProfileHistoryEntry {
+  updated_at: string;
+  source: string;
+  changes?: StudentProfileHistoryChange[];
+  profile?: LearnerProfile;
+}
+
+export interface StudentProfileSnapshot {
+  student_id: string;
+  latest_profile: LearnerProfile;
+  profile_history: StudentProfileHistoryEntry[];
+  created_at?: string | null;
+  updated_at?: string | null;
 }

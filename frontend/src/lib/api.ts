@@ -7,6 +7,7 @@ import type {
   RegenerateCardPayload,
   RegenerateCardResponse,
   RunSnapshot,
+  StudentProfileSnapshot,
 } from "./types";
 
 const API_BASE = "http://127.0.0.1:8000";
@@ -41,6 +42,18 @@ export async function getRunSnapshot(runId: string): Promise<RunSnapshot> {
   }
 
   return (await response.json()) as RunSnapshot;
+}
+
+export async function getStudentProfile(studentId: string): Promise<StudentProfileSnapshot> {
+  const response = await fetch(`${API_BASE}/api/student-profiles/${studentId}`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Get student profile failed: ${response.status}`);
+  }
+
+  return (await response.json()) as StudentProfileSnapshot;
 }
 
 export async function cancelRun(runId: string): Promise<CancelRunResponse> {

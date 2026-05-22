@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
+from app.domain import create_learner_profile
 from app.domain.models import Run, RunEvent
 
 
@@ -31,15 +32,12 @@ def build_pending_run(
         idempotency_key=idempotency_key,
         status="pending",
         current_stage=stage_id,
-        learner_profile={
-            "weak_topics": course_scope or ["tree", "graph", "sorting"],
-            "goal_type": goal_type or "unknown",
-            "goal_depth": "foundation_to_practice",
-            "time_budget": time_budget or "unspecified",
-            "preferred_resource_style": preferred_resource_style or [],
-            "prior_knowledge": "partial",
-            "common_mistake_signals": [],
-        },
+        learner_profile=create_learner_profile(
+            learning_goal=goal_type or "unknown",
+            weak_topics=course_scope or ["tree", "graph", "sorting"],
+            resource_preference=preferred_resource_style or [],
+            time_budget=time_budget or "unspecified",
+        ),
         retrieval_snapshot_summary=None,
         learning_path={
             "path_title": "学习路径待生成",

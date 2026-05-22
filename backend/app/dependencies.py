@@ -7,6 +7,7 @@ from typing import Any
 
 from app.application.create_run_service import CreateRunService
 from app.application.get_run_snapshot_service import GetRunSnapshotService
+from app.application.update_learner_profile_service import UpdateLearnerProfileService
 from app.integrations.generation_agent_client import GenerationAgentClient
 from app.integrations.llm_generation_client import LlmGenerationClient
 from app.integrations.planning_agent_client import PlanningAgentClient
@@ -15,6 +16,7 @@ from app.integrations.retrieval_client import RetrievalClient
 from app.orchestration.demo_orchestrator import DemoRunOrchestrator
 from app.orchestration.task_queue import TaskQueue
 from app.orchestration.task_worker import TaskWorker
+from app.persistence import InMemoryStudentProfileRepository
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
 from app.persistence.retrieval_snapshot_repository import InMemoryRetrievalSnapshotRepository
 from app.persistence.task_repository import InMemoryTaskRepository
@@ -45,6 +47,7 @@ class RunCreationHandlerAdapter:
                 preferred_resource_style=payload.get("preferred_resource_style"),
                 course_scope=payload.get("course_scope"),
                 idempotency_key=idempotency_key,
+                student_id=payload.get("student_id"),
             )
         )
         asyncio.create_task(self._orchestrator.advance_run(result.run_id))
@@ -99,6 +102,14 @@ class RunTasksReaderAdapter:
             return None
         tasks = self._task_repository.list_by_run(run_id)
         return [task.to_dict() for task in tasks]
+
+
+class StudentProfileReaderAdapter:
+    def __init__(self, student_profile_repository: InMemoryStudentProfileRepository) -> None:
+        self._student_profile_repository = student_profile_repository
+
+    async def get_student_profile(self, student_id: str) -> dict[str, Any] | None:
+        return self._student_profile_repository.get(student_id)
 
 
 class RunCancellationHandlerAdapter:
@@ -312,6 +323,7 @@ class RunEventStreamAdapter:
 class DependencyContainer:
     def __init__(self) -> None:
         self.run_repository = InMemoryRunRepository()
+        self.student_profile_repository = InMemoryStudentProfileRepository()
         self.event_repository = InMemoryEventRepository()
         self.task_repository = InMemoryTaskRepository()
         self.retrieval_snapshot_repository = InMemoryRetrievalSnapshotRepository()
@@ -322,6 +334,7 @@ class DependencyContainer:
         self.planning_agent_client = PlanningAgentClient(llm_client=llm_client)
         self.generation_agent_client = GenerationAgentClient(llm_client=llm_client)
         self.quality_check_client = QualityCheckClient()
+        self.learner_profile_update_service = UpdateLearnerProfileService()
         self.task_worker = TaskWorker(
             run_repository=self.run_repository,
             retrieval_snapshot_repository=self.retrieval_snapshot_repository,
@@ -344,10 +357,19 @@ class DependencyContainer:
             task_queue=self.task_queue,
             task_repository=self.task_repository,
             retrieval_snapshot_repository=self.retrieval_snapshot_repository,
+            student_profile_repository=self.student_profile_repository,
+            learner_profile_update_service=self.learner_profile_update_service,
         )
 
     def create_run_service(self) -> CreateRunService:
-        return CreateRunService(self.run_repository, self.event_repository)
+        return CreateRunService(
+            self.run_repository,
+            self.event_repository,
+            student_profile_repository=self.student_profile_repository,
+        )
+
+    def create_student_profile_reader(self) -> StudentProfileReaderAdapter:
+        return StudentProfileReaderAdapter(self.student_profile_repository)
 
     def get_run_snapshot_service(self) -> GetRunSnapshotService:
         return GetRunSnapshotService(self.run_repository)
