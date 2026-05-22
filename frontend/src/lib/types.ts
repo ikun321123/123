@@ -84,6 +84,32 @@ export interface ResourceCard {
   body: Record<string, unknown>;
 }
 
+export type KnowledgeMapNodeKind = "concept" | "method";
+
+export interface KnowledgeMapNode {
+  id: string;
+  label: string;
+  kind: KnowledgeMapNodeKind;
+}
+
+export interface KnowledgeMapEdge {
+  from: string;
+  to: string;
+  label?: string;
+}
+
+export type KnowledgeMapMode = "concept_graph";
+
+export interface KnowledgeMapBody {
+  body_type: "knowledge_map_body";
+  map_title: string;
+  map_mode: KnowledgeMapMode;
+  nodes: KnowledgeMapNode[];
+  edges: KnowledgeMapEdge[];
+  focus_nodes: string[];
+  reading_hint: string;
+}
+
 export interface LearningPathStage {
   stage_id: string;
   label: string;
