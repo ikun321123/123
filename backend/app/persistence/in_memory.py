@@ -3,7 +3,9 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Iterable, Mapping
 
-from app.domain.models import ResourceCard, Run, RunEvent
+from app.domain.models.resource_card import ResourceCard
+from app.domain.models.run import Run
+from app.domain.models.run_event import RunEvent
 
 
 class InMemoryRunRepository:

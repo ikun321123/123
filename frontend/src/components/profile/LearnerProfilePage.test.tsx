@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { LearnerProfilePage } from "@/src/components/profile/LearnerProfilePage";
-import type { LearnerProfile } from "@/src/lib/types";
+import type { AssessmentSummary, LearnerProfile } from "@/src/lib/types";
 
 const learnerProfile: LearnerProfile = {
   major_background: {
@@ -37,12 +37,41 @@ const learnerProfile: LearnerProfile = {
   last_updated_at: "2026-05-22T09:00:00Z",
 };
 
+const readyAssessment: AssessmentSummary = {
+  knowledge_mastery: 0.72,
+  resource_fit_score: 0.81,
+  learning_risk_level: "medium",
+  weak_knowledge_tags: ["graph"],
+  recommended_resource_types: ["practice_set"],
+  recommended_plan_adjustments: ["Add one more graph practice round"],
+  diagnosis_status: "ready",
+  llm_diagnosis: "The learner is improving but still unstable on graph practice.",
+  adjustment_rationale: "Recent performance is mixed, so targeted practice is still helpful.",
+  student_facing_summary: "You are making progress and should do one more graph-focused practice set.",
+  updated_at: "2026-05-23T10:00:00Z",
+};
+
+const pendingAssessment: AssessmentSummary = {
+  knowledge_mastery: 0.55,
+  resource_fit_score: 0.7,
+  learning_risk_level: "medium",
+  weak_knowledge_tags: ["tree"],
+  recommended_resource_types: ["concept_explainer"],
+  recommended_plan_adjustments: ["Review the tree explainer before the next practice set"],
+  diagnosis_status: "pending",
+  llm_diagnosis: null,
+  adjustment_rationale: null,
+  student_facing_summary: null,
+  updated_at: "2026-05-23T10:05:00Z",
+};
+
 describe("LearnerProfilePage", () => {
   it("renders the six core learner profile dimensions", () => {
     render(
       <LearnerProfilePage
         learnerProfile={learnerProfile}
         history={[]}
+        assessment={null}
         runId="run_profile_001"
       />,
     );
@@ -58,8 +87,57 @@ describe("LearnerProfilePage", () => {
   });
 
   it("shows a friendly empty state when no profile is available", () => {
-    render(<LearnerProfilePage history={[]} learnerProfile={null} runId="run_profile_002" />);
+    render(<LearnerProfilePage history={[]} learnerProfile={null} assessment={null} runId="run_profile_002" />);
 
     expect(screen.getByText(/learner profile is not available yet/i)).toBeInTheDocument();
+  });
+
+  it("renders the assessment section when assessment data is available", () => {
+    render(
+      <LearnerProfilePage
+        learnerProfile={learnerProfile}
+        history={[]}
+        assessment={readyAssessment}
+        runId="run_profile_003"
+      />,
+    );
+
+    expect(screen.getByText(/learning effect assessment/i)).toBeInTheDocument();
+    expect(screen.getByText(/knowledge mastery/i)).toBeInTheDocument();
+    expect(screen.getByText(/0.72/i)).toBeInTheDocument();
+    expect(screen.getByText(/the learner is improving but still unstable on graph practice/i)).toBeInTheDocument();
+  });
+
+  it("renders rule scores even when diagnosis is pending", () => {
+    render(
+      <LearnerProfilePage
+        learnerProfile={learnerProfile}
+        history={[]}
+        assessment={pendingAssessment}
+        runId="run_profile_004"
+      />,
+    );
+
+    expect(screen.getByText(/learning effect assessment/i)).toBeInTheDocument();
+    expect(screen.getByText(/diagnosis pending/i)).toBeInTheDocument();
+    expect(screen.getByText(/0.55/i)).toBeInTheDocument();
+  });
+
+  it("renders a feedback form when a submit handler is provided", () => {
+    const onSubmitFeedback = vi.fn(async () => {});
+
+    render(
+      <LearnerProfilePage
+        learnerProfile={learnerProfile}
+        history={[]}
+        assessment={readyAssessment}
+        onSubmitFeedback={onSubmitFeedback}
+        runId="run_profile_005"
+      />,
+    );
+
+    expect(screen.getByText(/resource feedback/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /submit feedback/i }));
+    expect(onSubmitFeedback).toHaveBeenCalledTimes(1);
   });
 });

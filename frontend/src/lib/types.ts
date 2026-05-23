@@ -144,6 +144,20 @@ export interface LearnerProfile {
   [key: string]: LearnerProfileDimension | string | undefined;
 }
 
+export interface AssessmentSummary {
+  knowledge_mastery: number | null;
+  resource_fit_score: number | null;
+  learning_risk_level: string | null;
+  weak_knowledge_tags: string[];
+  recommended_resource_types: string[];
+  recommended_plan_adjustments: string[];
+  diagnosis_status: "pending" | "ready" | "failed" | string | null;
+  llm_diagnosis: string | null;
+  adjustment_rationale: string | null;
+  student_facing_summary: string | null;
+  updated_at: string | null;
+}
+
 export interface RunSnapshot {
   run_id: string;
   status: RunStatus;
@@ -166,6 +180,7 @@ export interface RunSnapshot {
     latest_key_events?: string[];
     failure?: FailureMetadata | null;
   };
+  assessment_summary?: AssessmentSummary | null;
   cancel_state?: string;
   failure?: FailureMetadata | null;
 }
@@ -306,4 +321,25 @@ export interface StudentProfileSnapshot {
   profile_history: StudentProfileHistoryEntry[];
   created_at?: string | null;
   updated_at?: string | null;
+}
+
+export interface PracticeAttemptPayload {
+  card_id: string;
+  stage_id: string;
+  question_id: string;
+  knowledge_tags: string[];
+  is_correct: boolean;
+  attempt_count: number;
+  response_text: string;
+  confidence_level?: string | null;
+}
+
+export interface ResourceFeedbackPayload {
+  card_id: string;
+  stage_id: string;
+  resource_type: string;
+  helpfulness_rating: number;
+  difficulty_rating: string;
+  want_more_like_this: boolean;
+  comment?: string | null;
 }

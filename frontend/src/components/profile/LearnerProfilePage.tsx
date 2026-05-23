@@ -1,13 +1,21 @@
-import type { LearnerProfile } from "@/src/lib/types";
+import type {
+  AssessmentSummary,
+  LearnerProfile,
+  ResourceFeedbackPayload,
+} from "@/src/lib/types";
 
+import { AssessmentPanel } from "./AssessmentPanel";
 import { LearnerProfileDimensionCard } from "./LearnerProfileDimensionCard";
 import { ProfileHistoryList } from "./ProfileHistoryList";
+import { ResourceFeedbackForm } from "./ResourceFeedbackForm";
 import styles from "./learner-profile.module.css";
 import type { StudentProfileHistoryEntry } from "@/src/lib/types";
 
 interface LearnerProfilePageProps {
   learnerProfile: LearnerProfile | null;
   history?: StudentProfileHistoryEntry[];
+  assessment: AssessmentSummary | null;
+  onSubmitFeedback?: (payload: ResourceFeedbackPayload) => Promise<void>;
   runId: string;
 }
 
@@ -25,6 +33,8 @@ const DIMENSION_LABELS: Record<string, string> = {
 export function LearnerProfilePage({
   learnerProfile,
   history = [],
+  assessment,
+  onSubmitFeedback,
   runId,
 }: LearnerProfilePageProps) {
   if (!learnerProfile) {
@@ -84,6 +94,12 @@ export function LearnerProfilePage({
         <p className={styles.historyTitle}>Update history</p>
         <ProfileHistoryList history={history} />
       </div>
+
+      <AssessmentPanel assessment={assessment} />
+
+      {onSubmitFeedback ? (
+        <ResourceFeedbackForm runId={runId} onSubmit={onSubmitFeedback} />
+      ) : null}
     </section>
   );
 }

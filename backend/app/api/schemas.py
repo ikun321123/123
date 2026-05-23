@@ -72,6 +72,41 @@ class StudentProfileResponse(ApiEnvelope):
     updated_at: datetime | None = None
 
 
+class AssessmentResponse(ApiEnvelope):
+    knowledge_mastery: float | int | None = None
+    resource_fit_score: float | None = None
+    learning_risk_level: str | None = None
+    weak_knowledge_tags: list[str] = Field(default_factory=list)
+    recommended_resource_types: list[str] = Field(default_factory=list)
+    recommended_plan_adjustments: list[str] = Field(default_factory=list)
+    diagnosis_status: str | None = None
+    llm_diagnosis: str | None = None
+    adjustment_rationale: str | None = None
+    student_facing_summary: str | None = None
+    updated_at: datetime | None = None
+
+
+class PracticeAttemptRequest(BaseModel):
+    card_id: str
+    stage_id: str
+    question_id: str
+    knowledge_tags: list[str] = Field(default_factory=list)
+    is_correct: bool
+    attempt_count: int = Field(ge=1)
+    response_text: str
+    confidence_level: str | None = None
+
+
+class ResourceFeedbackRequest(BaseModel):
+    card_id: str
+    stage_id: str
+    resource_type: str
+    helpfulness_rating: int = Field(ge=1, le=5)
+    difficulty_rating: str
+    want_more_like_this: bool
+    comment: str | None = None
+
+
 class RegenerateCardRequest(BaseModel):
     card_id: str
     stage_id: str | None = None

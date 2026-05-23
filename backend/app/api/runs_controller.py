@@ -5,6 +5,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from app.integrations.llm_generation_client import LlmConfigurationError
 
 from .contracts import (
+    AssessmentReader,
+    PracticeAttemptHandler,
+    ResourceFeedbackHandler,
     RunCancellationHandler,
     RunCardRegenerationHandler,
     RunCreationHandler,
@@ -15,6 +18,9 @@ from .contracts import (
     RunTasksReader,
 )
 from .dependencies import (
+    get_assessment_reader,
+    get_practice_attempt_handler,
+    get_resource_feedback_handler,
     get_run_creation_handler,
     get_run_cancellation_handler,
     get_run_card_regeneration_handler,
@@ -25,13 +31,16 @@ from .dependencies import (
     get_run_tasks_reader,
 )
 from .schemas import (
+    AssessmentResponse,
     CancelRunResponse,
     CreateRunRequest,
     CreateRunResponse,
     FollowupRunRequest,
     FollowupRunResponse,
+    PracticeAttemptRequest,
     RegenerateCardRequest,
     RegenerateCardResponse,
+    ResourceFeedbackRequest,
     RunListResponse,
     RunEventsListResponse,
     RunSnapshotResponse,
@@ -88,6 +97,20 @@ async def get_run_snapshot(
     return RunSnapshotResponse.model_validate(snapshot)
 
 
+@router.get("/{run_id}/assessment", response_model=AssessmentResponse)
+async def get_run_assessment(
+    run_id: str,
+    reader: AssessmentReader = Depends(get_assessment_reader),
+) -> AssessmentResponse:
+    assessment = await reader.get_run_assessment(run_id)
+    if assessment is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Assessment for run '{run_id}' was not found.",
+        )
+    return AssessmentResponse.model_validate(assessment)
+
+
 @router.get("/{run_id}/events", response_model=RunEventsListResponse)
 async def list_run_events(
     run_id: str,
@@ -115,6 +138,26 @@ async def list_run_tasks(
             detail=f"Run '{run_id}' was not found.",
         )
     return RunTasksListResponse.model_validate({"run_id": run_id, "tasks": tasks})
+
+
+@router.post("/{run_id}/practice-attempts", response_model=AssessmentResponse)
+async def submit_practice_attempt(
+    run_id: str,
+    payload: PracticeAttemptRequest,
+    handler: PracticeAttemptHandler = Depends(get_practice_attempt_handler),
+) -> AssessmentResponse:
+    result = await handler.record_practice_attempt(run_id, payload.model_dump())
+    return AssessmentResponse.model_validate(result)
+
+
+@router.post("/{run_id}/resource-feedback", response_model=AssessmentResponse)
+async def submit_resource_feedback(
+    run_id: str,
+    payload: ResourceFeedbackRequest,
+    handler: ResourceFeedbackHandler = Depends(get_resource_feedback_handler),
+) -> AssessmentResponse:
+    result = await handler.record_resource_feedback(run_id, payload.model_dump())
+    return AssessmentResponse.model_validate(result)
 
 
 @router.post("/{run_id}/cancel", response_model=CancelRunResponse)

@@ -48,6 +48,21 @@ class StudentProfileReader(Protocol):
         """Return the serialized long-term learner profile for a student, or None."""
 
 
+class AssessmentReader(Protocol):
+    async def get_run_assessment(self, run_id: str) -> dict[str, Any] | None:
+        """Return the latest persisted assessment summary for a run, or None."""
+
+
+class PracticeAttemptHandler(Protocol):
+    async def record_practice_attempt(self, run_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Record a practice attempt and return the latest serialized assessment."""
+
+
+class ResourceFeedbackHandler(Protocol):
+    async def record_resource_feedback(self, run_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Record resource feedback and return the latest serialized assessment."""
+
+
 class RunCancellationHandler(Protocol):
     async def cancel_run(self, run_id: str) -> dict[str, Any]:
         """Cancel a run and return a serialized acknowledgement."""
@@ -93,6 +108,9 @@ class ApiServices:
     run_events_reader: RunEventsReader | None = None
     run_tasks_reader: RunTasksReader | None = None
     student_profile_reader: StudentProfileReader | None = None
+    assessment_reader: AssessmentReader | None = None
+    practice_attempt_handler: PracticeAttemptHandler | None = None
+    resource_feedback_handler: ResourceFeedbackHandler | None = None
     run_cancellation_handler: RunCancellationHandler | None = None
     run_card_regeneration_handler: RunCardRegenerationHandler | None = None
     run_followup_handler: RunFollowupHandler | None = None

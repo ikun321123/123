@@ -7,9 +7,13 @@ from typing import Any
 from uuid import uuid4
 
 from app.application.create_run_service import CreateRunService
+from app.application.record_practice_attempt_service import RecordPracticeAttemptService
+from app.application.record_resource_feedback_service import RecordResourceFeedbackService
+from app.application.recompute_assessment_service import RecomputeAssessmentService
 from app.api.contracts import RunFollowupMode
 from app.application.get_run_snapshot_service import GetRunSnapshotService
 from app.application.update_learner_profile_service import UpdateLearnerProfileService
+from app.integrations.assessment_diagnosis_client import AssessmentDiagnosisClient
 from app.integrations.generation_agent_client import GenerationAgentClient
 from app.integrations.llm_generation_client import LlmGenerationClient
 from app.integrations.planning_agent_client import PlanningAgentClient
@@ -19,6 +23,7 @@ from app.orchestration.demo_orchestrator import DemoRunOrchestrator
 from app.orchestration.task_queue import TaskQueue
 from app.orchestration.task_worker import TaskWorker
 from app.persistence import InMemoryStudentProfileRepository
+from app.persistence.learning_event_repository import LearningEventRepository
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
 from app.persistence.retrieval_snapshot_repository import InMemoryRetrievalSnapshotRepository
 from app.persistence.task_repository import InMemoryTaskRepository
@@ -125,6 +130,33 @@ class StudentProfileReaderAdapter:
 
     async def get_student_profile(self, student_id: str) -> dict[str, Any] | None:
         return self._student_profile_repository.get(student_id)
+
+
+class AssessmentReaderAdapter:
+    def __init__(self, run_repository: InMemoryRunRepository) -> None:
+        self._run_repository = run_repository
+
+    async def get_run_assessment(self, run_id: str) -> dict[str, Any] | None:
+        run = self._run_repository.get_by_run_id(run_id)
+        if run is None:
+            return None
+        return run.get("assessment_summary")
+
+
+class PracticeAttemptHandlerAdapter:
+    def __init__(self, service: RecordPracticeAttemptService) -> None:
+        self._service = service
+
+    async def record_practice_attempt(self, run_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._service.execute(run_id=run_id, **payload)
+
+
+class ResourceFeedbackHandlerAdapter:
+    def __init__(self, service: RecordResourceFeedbackService) -> None:
+        self._service = service
+
+    async def record_resource_feedback(self, run_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._service.execute(run_id=run_id, **payload)
 
 
 class RunCancellationHandlerAdapter:
@@ -432,6 +464,7 @@ class DependencyContainer:
     def __init__(self) -> None:
         self.run_repository = InMemoryRunRepository()
         self.student_profile_repository = InMemoryStudentProfileRepository()
+        self.learning_event_repository = LearningEventRepository()
         self.event_repository = InMemoryEventRepository()
         self.task_repository = InMemoryTaskRepository()
         self.retrieval_snapshot_repository = InMemoryRetrievalSnapshotRepository()
@@ -442,7 +475,13 @@ class DependencyContainer:
         self.planning_agent_client = PlanningAgentClient(llm_client=llm_client)
         self.generation_agent_client = GenerationAgentClient(llm_client=llm_client)
         self.quality_check_client = QualityCheckClient()
+        self.assessment_diagnosis_client = AssessmentDiagnosisClient()
         self.learner_profile_update_service = UpdateLearnerProfileService()
+        self.recompute_assessment_service = RecomputeAssessmentService(
+            run_repository=self.run_repository,
+            learning_event_repository=self.learning_event_repository,
+            student_profile_repository=self.student_profile_repository,
+        )
         self.task_worker = TaskWorker(
             run_repository=self.run_repository,
             retrieval_snapshot_repository=self.retrieval_snapshot_repository,
@@ -479,6 +518,9 @@ class DependencyContainer:
     def create_student_profile_reader(self) -> StudentProfileReaderAdapter:
         return StudentProfileReaderAdapter(self.student_profile_repository)
 
+    def create_assessment_reader(self) -> AssessmentReaderAdapter:
+        return AssessmentReaderAdapter(self.run_repository)
+
     def get_run_snapshot_service(self) -> GetRunSnapshotService:
         return GetRunSnapshotService(self.run_repository)
 
@@ -490,6 +532,24 @@ class DependencyContainer:
 
     def create_run_snapshot_reader(self) -> RunSnapshotReaderAdapter:
         return RunSnapshotReaderAdapter(self.get_run_snapshot_service())
+
+    def create_practice_attempt_handler(self) -> PracticeAttemptHandlerAdapter:
+        service = RecordPracticeAttemptService(
+            run_repository=self.run_repository,
+            learning_event_repository=self.learning_event_repository,
+            recompute_assessment_service=self.recompute_assessment_service,
+            diagnosis_client=self.assessment_diagnosis_client,
+        )
+        return PracticeAttemptHandlerAdapter(service)
+
+    def create_resource_feedback_handler(self) -> ResourceFeedbackHandlerAdapter:
+        service = RecordResourceFeedbackService(
+            run_repository=self.run_repository,
+            learning_event_repository=self.learning_event_repository,
+            recompute_assessment_service=self.recompute_assessment_service,
+            diagnosis_client=self.assessment_diagnosis_client,
+        )
+        return ResourceFeedbackHandlerAdapter(service)
 
     def create_run_events_reader(self) -> RunEventsReaderAdapter:
         return RunEventsReaderAdapter(self.event_repository)

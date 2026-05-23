@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from .assessment import AssessmentSummary
 from .retrieval_snapshot import RetrievalSnapshot
 from .resource_card import ResourceCard
 
@@ -29,7 +30,8 @@ class Run:
     generation_revision: int = 0
     run_deadline_at: str | None = None
     learner_profile: dict[str, Any] = field(default_factory=dict)
-    retrieval_snapshot_summary: RetrievalSnapshot | dict[str, Any] | None = None
+    retrieval_snapshot_summary: RetrievalSnapshot | None = None
+    assessment_summary: AssessmentSummary | None = None
     learning_path: dict[str, Any] = field(default_factory=dict)
     cards_by_stage: dict[str, list[ResourceCard]] = field(default_factory=dict)
     stage_slots: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -117,6 +119,7 @@ class Run:
             run_deadline_at=data.get("run_deadline_at"),
             learner_profile=deepcopy(data.get("learner_profile", {})),
             retrieval_snapshot_summary=cls._coerce_retrieval_snapshot(data.get("retrieval_snapshot_summary")),
+            assessment_summary=cls._coerce_assessment_summary(data.get("assessment_summary")),
             learning_path=deepcopy(data.get("learning_path", {})),
             cards_by_stage=cards_by_stage,
             stage_slots=deepcopy(data.get("stage_slots", {})),
@@ -139,6 +142,7 @@ class Run:
             "run_deadline_at": self.run_deadline_at,
             "learner_profile": deepcopy(self.learner_profile),
             "retrieval_snapshot_summary": self._serialize_retrieval_snapshot(self.retrieval_snapshot_summary),
+            "assessment_summary": self._serialize_assessment_summary(self.assessment_summary),
             "learning_path": deepcopy(self.learning_path),
             "cards_by_stage": {
                 stage_id: [card.to_dict() for card in cards]
@@ -160,7 +164,7 @@ class Run:
     @staticmethod
     def _coerce_retrieval_snapshot(
         snapshot: RetrievalSnapshot | dict[str, Any] | None,
-    ) -> RetrievalSnapshot | dict[str, Any] | None:
+    ) -> RetrievalSnapshot | None:
         if snapshot is None:
             return None
         if isinstance(snapshot, RetrievalSnapshot):
@@ -176,3 +180,23 @@ class Run:
         if isinstance(snapshot, RetrievalSnapshot):
             return snapshot.to_dict()
         return deepcopy(snapshot)
+
+    @staticmethod
+    def _coerce_assessment_summary(
+        summary: AssessmentSummary | dict[str, Any] | None,
+    ) -> AssessmentSummary | None:
+        if summary is None:
+            return None
+        if isinstance(summary, AssessmentSummary):
+            return AssessmentSummary.from_mapping(summary.to_dict())
+        return AssessmentSummary.from_mapping(deepcopy(summary))
+
+    @staticmethod
+    def _serialize_assessment_summary(
+        summary: AssessmentSummary | dict[str, Any] | None,
+    ) -> dict[str, Any] | None:
+        if summary is None:
+            return None
+        if isinstance(summary, AssessmentSummary):
+            return summary.to_dict()
+        return deepcopy(summary)

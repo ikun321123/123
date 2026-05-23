@@ -1,11 +1,14 @@
 import type {
+  AssessmentSummary,
   CancelRunResponse,
   CreateRunPayload,
   CreateRunResponse,
   FollowupRunPayload,
   FollowupRunResponse,
+  PracticeAttemptPayload,
   RegenerateCardPayload,
   RegenerateCardResponse,
+  ResourceFeedbackPayload,
   RunEventsResponse,
   RunListResponse,
   RunSnapshot,
@@ -93,6 +96,56 @@ export async function getStudentProfile(studentId: string): Promise<StudentProfi
   }
 
   return (await response.json()) as StudentProfileSnapshot;
+}
+
+export async function getRunAssessment(runId: string): Promise<AssessmentSummary> {
+  const response = await fetch(`${API_BASE}/api/runs/${runId}/assessment`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Get run assessment failed: ${response.status}`);
+  }
+
+  return (await response.json()) as AssessmentSummary;
+}
+
+export async function submitPracticeAttempt(
+  runId: string,
+  payload: PracticeAttemptPayload,
+): Promise<AssessmentSummary> {
+  const response = await fetch(`${API_BASE}/api/runs/${runId}/practice-attempts`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Practice attempt failed: ${response.status}`);
+  }
+
+  return (await response.json()) as AssessmentSummary;
+}
+
+export async function submitResourceFeedback(
+  runId: string,
+  payload: ResourceFeedbackPayload,
+): Promise<AssessmentSummary> {
+  const response = await fetch(`${API_BASE}/api/runs/${runId}/resource-feedback`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Resource feedback failed: ${response.status}`);
+  }
+
+  return (await response.json()) as AssessmentSummary;
 }
 
 export async function cancelRun(runId: string): Promise<CancelRunResponse> {

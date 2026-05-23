@@ -5,7 +5,10 @@ from typing import Any
 from fastapi import HTTPException, Request, status
 
 from .contracts import (
+    AssessmentReader,
     ApiServices,
+    PracticeAttemptHandler,
+    ResourceFeedbackHandler,
     RunCreationHandler,
     RunCancellationHandler,
     RunCardRegenerationHandler,
@@ -85,6 +88,27 @@ def get_student_profile_reader(request: Request) -> StudentProfileReader:
     if services.student_profile_reader is None:
         raise _missing_dependency("student_profile_reader")
     return services.student_profile_reader
+
+
+def get_assessment_reader(request: Request) -> AssessmentReader:
+    services = get_api_services(request)
+    if services.assessment_reader is None:
+        raise _missing_dependency("assessment_reader")
+    return services.assessment_reader
+
+
+def get_practice_attempt_handler(request: Request) -> PracticeAttemptHandler:
+    services = get_api_services(request)
+    if services.practice_attempt_handler is None:
+        raise _missing_dependency("practice_attempt_handler")
+    return services.practice_attempt_handler
+
+
+def get_resource_feedback_handler(request: Request) -> ResourceFeedbackHandler:
+    services = get_api_services(request)
+    if services.resource_feedback_handler is None:
+        raise _missing_dependency("resource_feedback_handler")
+    return services.resource_feedback_handler
 
 
 def get_run_cancellation_handler(request: Request) -> RunCancellationHandler:
