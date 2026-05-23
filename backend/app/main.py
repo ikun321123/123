@@ -49,6 +49,7 @@ def create_app() -> FastAPI:
         app,
         ApiServices(
             run_creation_handler=container.create_run_creation_handler(),
+            run_list_reader=container.create_run_list_reader(),
             run_snapshot_reader=container.create_run_snapshot_reader(),
             run_events_reader=container.create_run_events_reader(),
             run_tasks_reader=container.create_run_tasks_reader(),

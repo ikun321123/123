@@ -10,6 +10,7 @@ from .contracts import (
     RunCreationHandler,
     RunEventsReader,
     RunFollowupHandler,
+    RunListReader,
     RunSnapshotReader,
     RunTasksReader,
 )
@@ -19,6 +20,7 @@ from .dependencies import (
     get_run_card_regeneration_handler,
     get_run_events_reader,
     get_run_followup_handler,
+    get_run_list_reader,
     get_run_snapshot_reader,
     get_run_tasks_reader,
 )
@@ -30,12 +32,26 @@ from .schemas import (
     FollowupRunResponse,
     RegenerateCardRequest,
     RegenerateCardResponse,
+    RunListResponse,
     RunEventsListResponse,
     RunSnapshotResponse,
     RunTasksListResponse,
 )
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
+
+
+@router.get("", response_model=RunListResponse)
+async def list_runs(
+    reader: RunListReader = Depends(get_run_list_reader),
+) -> RunListResponse:
+    runs = await reader.list_runs()
+    runs = sorted(
+        runs,
+        key=lambda run: str(run.get("updated_at") or run.get("created_at") or ""),
+        reverse=True,
+    )
+    return RunListResponse.model_validate({"runs": runs})
 
 
 @router.post("", response_model=CreateRunResponse, status_code=status.HTTP_201_CREATED)

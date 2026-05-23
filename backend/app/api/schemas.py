@@ -51,6 +51,19 @@ class RunSnapshotResponse(ApiEnvelope):
     failure: FailureMetadata | None = None
 
 
+class RunSummaryResponse(ApiEnvelope):
+    run_id: str
+    status: str
+    current_stage: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    failure: FailureMetadata | None = None
+
+
+class RunListResponse(BaseModel):
+    runs: list[RunSummaryResponse]
+
+
 class StudentProfileResponse(ApiEnvelope):
     student_id: str
     latest_profile: dict[str, Any]

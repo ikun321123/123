@@ -12,6 +12,7 @@ from .contracts import (
     RunEventStream,
     RunEventsReader,
     RunFollowupHandler,
+    RunListReader,
     RunSnapshotReader,
     StudentProfileReader,
     RunTasksReader,
@@ -56,6 +57,13 @@ def get_run_creation_handler(request: Request) -> RunCreationHandler:
     if services.run_creation_handler is None:
         raise _missing_dependency("run_creation_handler")
     return services.run_creation_handler
+
+
+def get_run_list_reader(request: Request) -> RunListReader:
+    services = get_api_services(request)
+    if services.run_list_reader is None:
+        raise _missing_dependency("run_list_reader")
+    return services.run_list_reader
 
 
 def get_run_events_reader(request: Request) -> RunEventsReader:

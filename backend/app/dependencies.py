@@ -71,6 +71,19 @@ class RunSnapshotReaderAdapter:
         return self._service.execute(run_id)
 
 
+class RunListReaderAdapter:
+    def __init__(self, run_repository: InMemoryRunRepository) -> None:
+        self._run_repository = run_repository
+
+    async def list_runs(self) -> list[dict[str, Any]]:
+        runs = self._run_repository.list_all()
+
+        def _sort_key(run: dict[str, Any]) -> str:
+            return str(run.get("updated_at") or run.get("created_at") or "")
+
+        return sorted(runs, key=_sort_key, reverse=True)
+
+
 class RunEventsReaderAdapter:
     def __init__(self, event_repository: InMemoryEventRepository) -> None:
         self._event_repository = event_repository
@@ -471,6 +484,9 @@ class DependencyContainer:
 
     def create_run_creation_handler(self) -> RunCreationHandlerAdapter:
         return RunCreationHandlerAdapter(self.create_run_service(), self.orchestrator)
+
+    def create_run_list_reader(self) -> RunListReaderAdapter:
+        return RunListReaderAdapter(self.run_repository)
 
     def create_run_snapshot_reader(self) -> RunSnapshotReaderAdapter:
         return RunSnapshotReaderAdapter(self.get_run_snapshot_service())

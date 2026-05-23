@@ -22,6 +22,11 @@ class RunSnapshotReader(Protocol):
         """Return a serialized run snapshot, including optional failure metadata, or None."""
 
 
+class RunListReader(Protocol):
+    async def list_runs(self) -> list[dict[str, Any]]:
+        """Return serialized runs ordered for history display."""
+
+
 class RunEventsReader(Protocol):
     async def list_run_events(
         self,
@@ -83,6 +88,7 @@ class RunEventStream(Protocol):
 @dataclass(slots=True)
 class ApiServices:
     run_creation_handler: RunCreationHandler | None = None
+    run_list_reader: RunListReader | None = None
     run_snapshot_reader: RunSnapshotReader | None = None
     run_events_reader: RunEventsReader | None = None
     run_tasks_reader: RunTasksReader | None = None
