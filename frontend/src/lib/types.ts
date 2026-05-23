@@ -170,6 +170,19 @@ export interface RunSnapshot {
   failure?: FailureMetadata | null;
 }
 
+export interface RunSummary {
+  run_id: string;
+  status: RunStatus | string;
+  current_stage?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  failure?: FailureMetadata | null;
+}
+
+export interface RunListResponse {
+  runs: RunSummary[];
+}
+
 export interface CreateRunPayload {
   user_input: string;
   goal_type: string;
@@ -256,6 +269,22 @@ export interface RunEventRecord {
 export interface RunEventsResponse {
   run_id: string;
   events: RunEventRecord[];
+}
+
+export interface RunTaskRecord {
+  task_id: string;
+  run_id: string;
+  task_type: string;
+  stage_id: string;
+  status: string;
+  target_card_type?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface RunTasksResponse {
+  run_id: string;
+  tasks: RunTaskRecord[];
 }
 
 export interface StudentProfileHistoryChange {

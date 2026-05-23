@@ -10,6 +10,7 @@ import { LearningWorkspace } from "@/src/components/workspace/LearningWorkspace"
 import {
   cancelRun,
   createRun,
+  getRunEvents,
   getRunSnapshot,
   regenerateCard,
   submitRunFollowup,
@@ -20,7 +21,6 @@ import type {
   CreateRunPayload,
   ResourceCard,
   RunEventRecord,
-  RunEventsResponse,
   RunSnapshot,
   RunStatus,
   SidebarMessage,
@@ -37,8 +37,6 @@ const DEFAULT_CREATE_PAYLOAD: Omit<CreateRunPayload, "user_input"> = {
   course_scope: ["tree", "graph", "sorting"],
   student_id: "student_demo_001",
 };
-
-const API_BASE = "http://127.0.0.1:8000";
 
 function buildIdempotencyKey() {
   return `frontend-${Date.now()}`;
@@ -90,18 +88,6 @@ function mergeSidebarMessages(
   );
 
   return [...eventMessages, ...pendingMessages];
-}
-
-async function getRunEvents(runId: string): Promise<RunEventsResponse> {
-  const response = await fetch(`${API_BASE}/api/runs/${runId}/events`, {
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    throw new Error(`Get run events failed: ${response.status}`);
-  }
-
-  return (await response.json()) as RunEventsResponse;
 }
 
 type CopilotSidebarWithMessagesProps = ComponentProps<typeof CopilotSidebar> & {
@@ -184,17 +170,19 @@ export default function HomePage() {
     }
 
     if (message.event === "tutor_answer_ready" && isTutorAnswerEventData(message.data)) {
+      const tutorAnswer = message.data;
+
       setSidebarMessages((current) => [
         ...current,
         {
           id: `tutor-answer-${Date.now()}`,
           role: "tutor",
-          text: message.data.message,
-          triggeredCards: message.data.triggered_cards,
+          text: tutorAnswer.message,
+          triggeredCards: tutorAnswer.triggered_cards,
         },
       ]);
 
-      if (message.data.triggered_cards.length > 0) {
+      if (tutorAnswer.triggered_cards.length > 0) {
         await refreshRunSnapshot(runId);
         await hydrateTutorMessages(runId);
       }
@@ -375,6 +363,8 @@ export default function HomePage() {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", padding: "12px 24px 0" }}>
+        <Link href="/runs">Run history</Link>
+        {run?.run_id ? <Link href={`/runs/${run.run_id}`}>View run details</Link> : null}
         {run?.run_id ? (
           <Link href={`/runs/${run.run_id}/profile`}>
             View learner profile

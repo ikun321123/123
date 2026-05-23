@@ -1,19 +1,19 @@
 import "@testing-library/jest-dom/vitest";
 import type { ReactNode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import HomePage from "@/src/app/page";
 import type { RunSnapshot, SseMessage } from "@/src/lib/types";
 
 const createRunMock = vi.fn();
 const getRunSnapshotMock = vi.fn();
+const getRunEventsMock = vi.fn();
 const submitRunFollowupMock = vi.fn();
 const cancelRunMock = vi.fn();
 const regenerateCardMock = vi.fn();
 const connectRunStreamMock = vi.fn();
 const closeStreamMock = vi.fn();
-const fetchMock = vi.fn();
 
 let latestSidebarProps: Record<string, unknown> | null = null;
 let emitStreamMessage: ((message: SseMessage) => void) | null = null;
@@ -69,6 +69,7 @@ vi.mock("@/src/components/sidebar/CopilotSidebar", () => ({
 vi.mock("@/src/lib/api", () => ({
   createRun: (...args: unknown[]) => createRunMock(...args),
   getRunSnapshot: (...args: unknown[]) => getRunSnapshotMock(...args),
+  getRunEvents: (...args: unknown[]) => getRunEventsMock(...args),
   submitRunFollowup: (...args: unknown[]) => submitRunFollowupMock(...args),
   cancelRun: (...args: unknown[]) => cancelRunMock(...args),
   regenerateCard: (...args: unknown[]) => regenerateCardMock(...args),
@@ -104,12 +105,12 @@ describe("HomePage tutor followup state", () => {
     emitStreamMessage = null;
     createRunMock.mockReset();
     getRunSnapshotMock.mockReset();
+    getRunEventsMock.mockReset();
     submitRunFollowupMock.mockReset();
     cancelRunMock.mockReset();
     regenerateCardMock.mockReset();
     connectRunStreamMock.mockReset();
     closeStreamMock.mockReset();
-    fetchMock.mockReset();
 
     connectRunStreamMock.mockImplementation(
       (_runId: string, onMessage: (message: SseMessage) => void, onOpen?: () => void) => {
@@ -120,12 +121,6 @@ describe("HomePage tutor followup state", () => {
         } as unknown as EventSource;
       },
     );
-
-    vi.stubGlobal("fetch", fetchMock);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 
   it("hydrates sidebar messages from run events during tutor card refresh", async () => {
@@ -164,25 +159,22 @@ describe("HomePage tutor followup state", () => {
           },
         }),
       );
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        run_id: "run_tutor_001",
-        events: [
-          {
-            event_id: "evt_tutor_001",
-            event_type: "tutor_answer_ready",
-            stage: "tutor_stage",
-            payload: {
-              question: "Why does BFS feel level-order-like?",
-              message: "Because both expand outward one layer at a time.",
-              current_stage: "stage_1_foundation",
-              triggered_cards: ["knowledge_map"],
-            },
-            created_at: "2026-05-22T00:01:00Z",
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_tutor_001",
+      events: [
+        {
+          event_id: "evt_tutor_001",
+          event_type: "tutor_answer_ready",
+          stage: "tutor_stage",
+          payload: {
+            question: "Why does BFS feel level-order-like?",
+            message: "Because both expand outward one layer at a time.",
+            current_stage: "stage_1_foundation",
+            triggered_cards: ["knowledge_map"],
           },
-        ],
-      }),
+          created_at: "2026-05-22T00:01:00Z",
+        },
+      ],
     });
 
     render(<HomePage />);
@@ -209,7 +201,7 @@ describe("HomePage tutor followup state", () => {
     expect(screen.getByTestId("sidebar-messages")).toHaveTextContent(
       "Because both expand outward one layer at a time.",
     );
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getRunEventsMock).toHaveBeenCalledTimes(1);
   });
 
   it("optimistically appends tutor questions and avoids snapshot refresh for text-only tutor answers", async () => {
@@ -228,12 +220,9 @@ describe("HomePage tutor followup state", () => {
       current_stage: "stage_1_foundation",
       accepted_at: "2026-05-22T00:06:00Z",
     });
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        run_id: "run_tutor_001",
-        events: [],
-      }),
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_tutor_001",
+      events: [],
     });
 
     render(<HomePage />);
@@ -323,33 +312,27 @@ describe("HomePage tutor followup state", () => {
       current_stage: "stage_1_foundation",
       accepted_at: "2026-05-22T00:06:00Z",
     });
-    fetchMock
+    getRunEventsMock
       .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          run_id: "run_tutor_001",
-          events: [],
-        }),
+        run_id: "run_tutor_001",
+        events: [],
       })
       .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          run_id: "run_tutor_001",
-          events: [
-            {
-              event_id: "evt_tutor_002",
-              event_type: "tutor_answer_ready",
-              stage: "tutor_stage",
-              payload: {
-                question: "Give me short exercises.",
-                message: "I added a short practice set for you.",
-                current_stage: "stage_1_foundation",
-                triggered_cards: ["practice_set"],
-              },
-              created_at: "2026-05-22T00:07:00Z",
+        run_id: "run_tutor_001",
+        events: [
+          {
+            event_id: "evt_tutor_002",
+            event_type: "tutor_answer_ready",
+            stage: "tutor_stage",
+            payload: {
+              question: "Give me short exercises.",
+              message: "I added a short practice set for you.",
+              current_stage: "stage_1_foundation",
+              triggered_cards: ["practice_set"],
             },
-          ],
-        }),
+            created_at: "2026-05-22T00:07:00Z",
+          },
+        ],
       });
 
     render(<HomePage />);
@@ -402,12 +385,9 @@ describe("HomePage tutor followup state", () => {
       created_at: "2026-05-22T00:00:00Z",
     });
     getRunSnapshotMock.mockResolvedValue(buildRunSnapshot());
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        run_id: "run_tutor_001",
-        events: [],
-      }),
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_tutor_001",
+      events: [],
     });
 
     render(<HomePage />);
@@ -417,7 +397,7 @@ describe("HomePage tutor followup state", () => {
     await waitFor(() => {
       expect(getRunSnapshotMock).toHaveBeenCalledTimes(1);
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(getRunEventsMock).not.toHaveBeenCalled();
 
     emitStreamMessage?.({
       event: "card_ready",
@@ -429,6 +409,6 @@ describe("HomePage tutor followup state", () => {
     await waitFor(() => {
       expect(getRunSnapshotMock).toHaveBeenCalledTimes(2);
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(getRunEventsMock).not.toHaveBeenCalled();
   });
 });

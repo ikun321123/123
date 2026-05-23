@@ -6,7 +6,10 @@ import type {
   FollowupRunResponse,
   RegenerateCardPayload,
   RegenerateCardResponse,
+  RunEventsResponse,
+  RunListResponse,
   RunSnapshot,
+  RunTasksResponse,
   StudentProfileSnapshot,
 } from "./types";
 
@@ -42,6 +45,42 @@ export async function getRunSnapshot(runId: string): Promise<RunSnapshot> {
   }
 
   return (await response.json()) as RunSnapshot;
+}
+
+export async function listRuns(): Promise<RunListResponse> {
+  const response = await fetch(`${API_BASE}/api/runs`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`List runs failed: ${response.status}`);
+  }
+
+  return (await response.json()) as RunListResponse;
+}
+
+export async function getRunEvents(runId: string): Promise<RunEventsResponse> {
+  const response = await fetch(`${API_BASE}/api/runs/${runId}/events`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Get run events failed: ${response.status}`);
+  }
+
+  return (await response.json()) as RunEventsResponse;
+}
+
+export async function getRunTasks(runId: string): Promise<RunTasksResponse> {
+  const response = await fetch(`${API_BASE}/api/runs/${runId}/tasks`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Get run tasks failed: ${response.status}`);
+  }
+
+  return (await response.json()) as RunTasksResponse;
 }
 
 export async function getStudentProfile(studentId: string): Promise<StudentProfileSnapshot> {
