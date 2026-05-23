@@ -1,0 +1,170 @@
+.shell {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  gap: 24px;
+  background:
+    radial-gradient(circle at top left, rgba(212, 234, 218, 0.75), transparent 32%),
+    linear-gradient(180deg, #f3efe5 0%, #fbfaf7 46%, #eef4f0 100%);
+  padding: 32px 28px 48px;
+}
+
+.hero {
+  display: flex;
+  max-width: 760px;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #6e4f24;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: #182333;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.subtitle {
+  margin: 0;
+  color: #405063;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.list {
+  display: grid;
+  gap: 16px;
+}
+
+.runCard,
+.emptyState {
+  border: 1px solid rgba(24, 35, 51, 0.1);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 14px 40px rgba(24, 35, 51, 0.08);
+}
+
+.runCard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px;
+}
+
+.runCardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.runLabel,
+.runMetaLabel {
+  margin: 0;
+  color: #6e4f24;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.runTitle {
+  margin: 6px 0 0;
+  color: #182333;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+.statusBadge {
+  border-radius: 999px;
+  background: #182333;
+  color: #f8fafc;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.runMetaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.runMetaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.runMetaValue {
+  margin: 0;
+  color: #405063;
+  font-size: 15px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.detailLink,
+.footerLink a {
+  color: #114b44;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.detailLink {
+  align-self: flex-start;
+}
+
+.detailLink:hover,
+.detailLink:focus-visible,
+.footerLink a:hover,
+.footerLink a:focus-visible {
+  text-decoration: underline;
+}
+
+.emptyState {
+  padding: 24px;
+}
+
+.emptyTitle {
+  margin: 0 0 8px;
+  color: #182333;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.emptyText {
+  margin: 0;
+  color: #405063;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.footerLink {
+  padding-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 24px 16px 36px;
+  }
+
+  .runCard {
+    padding: 18px;
+  }
+}
