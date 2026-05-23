@@ -179,8 +179,11 @@ export interface CreateRunPayload {
   student_id?: string;
 }
 
+export type FollowupMode = "run_revision" | "tutor_question";
+
 export interface FollowupRunPayload {
   message: string;
+  mode: FollowupMode;
 }
 
 export interface CreateRunResponse {
@@ -223,6 +226,36 @@ export interface RegenerateCardResponse {
 export interface SseMessage {
   event: string;
   data: Record<string, unknown>;
+}
+
+export type SidebarMessageRole = "student" | "tutor";
+
+export interface SidebarMessage {
+  id: string;
+  role: SidebarMessageRole;
+  text: string;
+  createdAt?: string;
+  triggeredCards?: CardType[];
+}
+
+export interface TutorAnswerEventData extends Record<string, unknown> {
+  message: string;
+  question: string;
+  current_stage: string;
+  triggered_cards: CardType[];
+}
+
+export interface RunEventRecord {
+  event_id: string;
+  event_type: string;
+  stage?: string | null;
+  payload: Record<string, unknown>;
+  created_at?: string | null;
+}
+
+export interface RunEventsResponse {
+  run_id: string;
+  events: RunEventRecord[];
 }
 
 export interface StudentProfileHistoryChange {

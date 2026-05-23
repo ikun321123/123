@@ -29,6 +29,7 @@ async def main() -> None:
     response = await container.create_run_followup_handler().submit_followup(
         result.run_id,
         message=followup_message,
+        mode="run_revision",
     )
     updated_run = container.run_repository.get_by_run_id(result.run_id)
     events = container.event_repository.list_by_run_id(result.run_id)

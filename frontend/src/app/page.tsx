@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ComponentProps, ComponentType } from "react";
 import Link from "next/link";
 
 import { PageShell } from "@/src/components/layout/PageShell";
@@ -18,9 +19,13 @@ import type {
   CardActionRequest,
   CreateRunPayload,
   ResourceCard,
+  RunEventRecord,
+  RunEventsResponse,
   RunSnapshot,
   RunStatus,
+  SidebarMessage,
   SseMessage,
+  TutorAnswerEventData,
 } from "@/src/lib/types";
 
 type ComposerMode = "create" | "followup";
@@ -33,6 +38,8 @@ const DEFAULT_CREATE_PAYLOAD: Omit<CreateRunPayload, "user_input"> = {
   student_id: "student_demo_001",
 };
 
+const API_BASE = "http://127.0.0.1:8000";
+
 function buildIdempotencyKey() {
   return `frontend-${Date.now()}`;
 }
@@ -40,6 +47,68 @@ function buildIdempotencyKey() {
 function isTerminalRunStatus(status: RunStatus | string | undefined): boolean {
   return status === "completed" || status === "partial_completed" || status === "failed" || status === "cancelled";
 }
+
+function isTutorAnswerEventData(data: Record<string, unknown>): data is TutorAnswerEventData {
+  return typeof data.message === "string" && typeof data.question === "string";
+}
+
+function buildSidebarMessagesFromEvents(events: RunEventRecord[]): SidebarMessage[] {
+  const messages: SidebarMessage[] = [];
+
+  for (const event of events) {
+    if (event.event_type !== "tutor_answer_ready" || !isTutorAnswerEventData(event.payload)) {
+      continue;
+    }
+
+    messages.push({
+      id: `${event.event_id}:question`,
+      role: "student",
+      text: event.payload.question,
+      createdAt: event.created_at ?? undefined,
+    });
+    messages.push({
+      id: `${event.event_id}:answer`,
+      role: "tutor",
+      text: event.payload.message,
+      createdAt: event.created_at ?? undefined,
+      triggeredCards: event.payload.triggered_cards,
+    });
+  }
+
+  return messages;
+}
+
+function mergeSidebarMessages(
+  eventMessages: SidebarMessage[],
+  currentMessages: SidebarMessage[],
+): SidebarMessage[] {
+  const eventMessageKeys = new Set(
+    eventMessages.map((message) => `${message.role}:${message.text}`),
+  );
+  const pendingMessages = currentMessages.filter(
+    (message) => !eventMessageKeys.has(`${message.role}:${message.text}`),
+  );
+
+  return [...eventMessages, ...pendingMessages];
+}
+
+async function getRunEvents(runId: string): Promise<RunEventsResponse> {
+  const response = await fetch(`${API_BASE}/api/runs/${runId}/events`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Get run events failed: ${response.status}`);
+  }
+
+  return (await response.json()) as RunEventsResponse;
+}
+
+type CopilotSidebarWithMessagesProps = ComponentProps<typeof CopilotSidebar> & {
+  messages: SidebarMessage[];
+};
+
+const CopilotSidebarWithMessages = CopilotSidebar as ComponentType<CopilotSidebarWithMessagesProps>;
 
 export default function HomePage() {
   const [draft, setDraft] = useState(
@@ -51,6 +120,7 @@ export default function HomePage() {
   const [streamState, setStreamState] = useState("Not connected");
   const [errorMessage, setErrorMessage] = useState("");
   const [lastSubmittedPrompt, setLastSubmittedPrompt] = useState("");
+  const [sidebarMessages, setSidebarMessages] = useState<SidebarMessage[]>([]);
   const eventSourceRef = useRef<EventSource | null>(null);
   const cancelledRunIdRef = useRef<string | null>(null);
 
@@ -66,6 +136,13 @@ export default function HomePage() {
     const nextSnapshot = await getRunSnapshot(runId);
     setRun(nextSnapshot);
     return nextSnapshot;
+  }
+
+  async function hydrateTutorMessages(runId: string) {
+    const runEvents = await getRunEvents(runId);
+    setSidebarMessages((current) =>
+      mergeSidebarMessages(buildSidebarMessagesFromEvents(runEvents.events), current),
+    );
   }
 
   function closeRunStream() {
@@ -103,6 +180,25 @@ export default function HomePage() {
       closeRunStream();
       const nextSnapshot = await refreshRunSnapshot(runId);
       setStreamState(`Cancelled: ${nextSnapshot.status}`);
+      return;
+    }
+
+    if (message.event === "tutor_answer_ready" && isTutorAnswerEventData(message.data)) {
+      setSidebarMessages((current) => [
+        ...current,
+        {
+          id: `tutor-answer-${Date.now()}`,
+          role: "tutor",
+          text: message.data.message,
+          triggeredCards: message.data.triggered_cards,
+        },
+      ]);
+
+      if (message.data.triggered_cards.length > 0) {
+        await refreshRunSnapshot(runId);
+        await hydrateTutorMessages(runId);
+      }
+
       return;
     }
 
@@ -176,11 +272,22 @@ export default function HomePage() {
     setIsSubmitting(true);
     setErrorMessage("");
     try {
-      const response = await submitRunFollowup(run.run_id, { message: nextPrompt });
+      setSidebarMessages((current) => [
+        ...current,
+        {
+          id: `student-question-${Date.now()}`,
+          role: "student",
+          text: nextPrompt,
+        },
+      ]);
+
+      const response = await submitRunFollowup(run.run_id, {
+        message: nextPrompt,
+        mode: "tutor_question",
+      });
       setLastSubmittedPrompt(nextPrompt);
       setDraft("");
       setStreamState(`Followup accepted: ${response.status}`);
-      await refreshRunSnapshot(run.run_id);
       connectToRun(run.run_id);
     } catch (error) {
       const nextMessage = error instanceof Error ? error.message : "Failed to send followup.";
@@ -279,12 +386,13 @@ export default function HomePage() {
       </div>
       <PageShell
         sidebar={
-          <CopilotSidebar
+          <CopilotSidebarWithMessages
             mode={composerMode}
             runId={run?.run_id ?? null}
             learnerProfile={run?.learner_profile ?? null}
             inputSummary={inputSummary}
             events={events}
+            messages={sidebarMessages}
             draft={draft}
             isSubmitting={isSubmitting}
             errorMessage={errorMessage}

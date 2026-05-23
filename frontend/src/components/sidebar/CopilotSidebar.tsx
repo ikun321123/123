@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import type { LearnerProfile } from "@/src/lib/types";
+import type { LearnerProfile, SidebarMessage } from "@/src/lib/types";
 import styles from "./copilot-sidebar.module.css";
 
 type ComposerMode = "create" | "followup";
@@ -11,6 +11,7 @@ interface CopilotSidebarProps {
   learnerProfile?: LearnerProfile | null;
   inputSummary: string;
   events: string[];
+  messages: SidebarMessage[];
   draft: string;
   isSubmitting: boolean;
   errorMessage: string;
@@ -25,6 +26,7 @@ export function CopilotSidebar({
   learnerProfile,
   inputSummary,
   events,
+  messages,
   draft,
   isSubmitting,
   errorMessage,
@@ -96,17 +98,43 @@ export function CopilotSidebar({
       ) : null}
 
       <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>Key events</h2>
-        <ul className={styles.eventList}>
-          {events.length ? events.map((event) => <li key={event}>{event}</li>) : <li>Waiting for a learning run to begin.</li>}
-        </ul>
+        <h2 className={styles.sectionTitle}>{isFollowupMode ? "Current stage chat" : "Key events"}</h2>
+        <div className={styles.messageStream}>
+          {messages.length ? (
+            messages.map((message) => (
+              <div
+                key={message.id}
+                className={message.role === "student" ? styles.studentBubble : styles.tutorBubble}
+              >
+                <p className={styles.messageRole}>{message.role === "student" ? "You" : "Tutor"}</p>
+                <p className={styles.messageText}>{message.text}</p>
+              </div>
+            ))
+          ) : (
+            <p className={styles.emptyMessages}>
+              {isFollowupMode
+                ? "Ask about the current learning stage to start the tutor chat."
+                : "Key updates from the learning run will appear here."}
+            </p>
+          )}
+        </div>
+        <div className={styles.statusContext}>
+          <p className={styles.statusLabel}>Status context</p>
+          <ul className={styles.eventList}>
+            {events.length ? (
+              events.map((event) => <li key={event}>{event}</li>)
+            ) : (
+              <li>{isFollowupMode ? "Waiting for tutor activity in this stage." : "Waiting for a learning run to begin."}</li>
+            )}
+          </ul>
+        </div>
         <p className={styles.streamState}>Connection state: {streamState}</p>
         {errorMessage ? <p className={styles.error}>{errorMessage}</p> : null}
       </div>
 
       <div className={styles.composer}>
         <label className={styles.sectionTitle} htmlFor="prompt-input">
-          {isFollowupMode ? "Add a followup instruction" : "Create a new learning run"}
+          {isFollowupMode ? "Ask about the current learning stage" : "Create a new learning run"}
         </label>
         <textarea
           id="prompt-input"
@@ -115,7 +143,7 @@ export function CopilotSidebar({
           onChange={(event) => onDraftChange(event.target.value)}
           placeholder={
             isFollowupMode
-              ? "For example: focus on binary tree traversal first, then give me 3 progressively harder exercises."
+              ? "For example: why does this stage use BFS first, and what should I focus on before the next card?"
               : "For example: I struggle with graphs and recursion, and I want a short prep plan for my final."
           }
           rows={8}

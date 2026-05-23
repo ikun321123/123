@@ -4,8 +4,10 @@ import asyncio
 from collections.abc import AsyncIterator
 from datetime import datetime, timezone
 from typing import Any
+from uuid import uuid4
 
 from app.application.create_run_service import CreateRunService
+from app.api.contracts import RunFollowupMode
 from app.application.get_run_snapshot_service import GetRunSnapshotService
 from app.application.update_learner_profile_service import UpdateLearnerProfileService
 from app.integrations.generation_agent_client import GenerationAgentClient
@@ -238,6 +240,7 @@ class RunFollowupHandlerAdapter:
         run_id: str,
         *,
         message: str,
+        mode: RunFollowupMode = "run_revision",
     ) -> dict[str, Any]:
         run = self._run_repository.get_model_by_run_id(run_id)
         accepted_at = datetime.now(UTC).isoformat()
@@ -248,6 +251,9 @@ class RunFollowupHandlerAdapter:
                 "current_stage": None,
                 "accepted_at": accepted_at,
             }
+
+        if mode == "tutor_question":
+            return await self._submit_tutor_followup(run, message=message, accepted_at=accepted_at)
 
         run.status = "streaming"
         run.updated_at = accepted_at
@@ -273,6 +279,95 @@ class RunFollowupHandlerAdapter:
         return {
             "run_id": run.run_id,
             "status": "streaming",
+            "current_stage": run.current_stage,
+            "accepted_at": accepted_at,
+        }
+
+    async def _submit_tutor_followup(
+        self,
+        run,
+        *,
+        message: str,
+        accepted_at: str,
+    ) -> dict[str, Any]:
+        tutor_state = dict(run.tutor_state)
+        if tutor_state.get("in_flight"):
+            return {
+                "run_id": run.run_id,
+                "status": "busy",
+                "current_stage": run.current_stage,
+                "accepted_at": accepted_at,
+            }
+
+        tutor_state.update(
+            {
+                "in_flight": True,
+                "mode": "tutor_question",
+                "last_submitted_at": accepted_at,
+            }
+        )
+        run.tutor_state = tutor_state
+        run.updated_at = accepted_at
+        run.append_sidebar_event("Tutor question accepted")
+        self._run_repository.save(run)
+        self._event_repository.append(
+            {
+                "event_id": f"evt_{uuid4().hex[:12]}",
+                "run_id": run.run_id,
+                "event_type": "run_status",
+                "stage": "system",
+                "payload": {
+                    "message": "Tutor question accepted.",
+                    "status": "accepted",
+                    "current_stage": run.current_stage,
+                    "mode": "tutor_question",
+                },
+                "created_at": accepted_at,
+            }
+        )
+
+        async def _run_tutor_answer() -> None:
+            try:
+                await self._orchestrator.answer_tutor_question(run.run_id, message=message)
+            except Exception as exc:
+                latest = self._run_repository.get_model_by_run_id(run.run_id)
+                if latest is not None and latest.status not in {"cancelled", "cancelling"} and latest.cancel_state != "cancelled":
+                    failed_at = datetime.now(UTC).isoformat()
+                    latest.updated_at = failed_at
+                    latest.append_sidebar_event("Tutor answer failed")
+                    self._run_repository.save(latest)
+                    self._event_repository.append(
+                        {
+                            "event_id": f"evt_{uuid4().hex[:12]}",
+                            "run_id": run.run_id,
+                            "event_type": "run_failed",
+                            "stage": "tutor_stage",
+                            "payload": {
+                                "message": str(exc),
+                                "status": "failed",
+                                "mode": "tutor_question",
+                                "current_stage": latest.current_stage,
+                                "failure": {
+                                    "source": "tutor_question",
+                                    "message": str(exc),
+                                },
+                            },
+                            "created_at": failed_at,
+                        }
+                    )
+            finally:
+                latest = self._run_repository.get_model_by_run_id(run.run_id)
+                if latest is None:
+                    return
+                latest.tutor_state = dict(latest.tutor_state)
+                latest.tutor_state["in_flight"] = False
+                latest.updated_at = datetime.now(UTC).isoformat()
+                self._run_repository.save(latest)
+
+        asyncio.create_task(_run_tutor_answer())
+        return {
+            "run_id": run.run_id,
+            "status": "accepted",
             "current_stage": run.current_stage,
             "accepted_at": accepted_at,
         }

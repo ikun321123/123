@@ -382,6 +382,122 @@ class DemoRunOrchestrator:
             completed_sidebar_event="Followup applied",
         )
 
+    async def answer_tutor_question(self, run_id: str, *, message: str) -> None:
+        run = self._get_active_run(run_id)
+        if run is None:
+            return
+        tutor_state = dict(run.tutor_state)
+        if not tutor_state.get("in_flight"):
+            return
+
+        now = datetime.now(UTC).isoformat()
+        tutor_state.update(
+            {
+                "mode": "tutor_question",
+                "last_answer_started_at": now,
+            }
+        )
+        run.tutor_state = tutor_state
+        run.updated_at = now
+        stage_id = run.current_stage
+        triggered_cards = await self._generate_tutor_cards_for_message(run, message=message)
+        tutor_message = f"Tutor answer placeholder: {message}"
+        run.append_sidebar_event("Tutor question answered")
+        self._run_repository.save(run)
+        self._append_event(
+            run_id,
+            "tutor_answer_ready",
+            "tutor_stage",
+            {
+                "message": tutor_message,
+                "question": message,
+                "current_stage": stage_id,
+                "triggered_cards": triggered_cards,
+            },
+            now,
+        )
+        self._append_event(
+            run_id,
+            "run_completed",
+            "tutor_stage",
+            {
+                "message": "Tutor answer complete.",
+                "status": "completed",
+                "mode": "tutor_question",
+                "current_stage": stage_id,
+            },
+            now,
+        )
+
+    async def _generate_tutor_cards_for_message(self, run, *, message: str) -> list[str]:
+        stage_id = run.current_stage
+        target_card_type = self._pick_tutor_card_type(message)
+        if target_card_type is None:
+            return []
+
+        snapshot = self._snapshot_summary_to_model(run.retrieval_snapshot_summary)
+        if snapshot is None:
+            return []
+
+        if self._generation_agent_client is not None:
+            card = await self._generation_agent_client.generate_tutor_card(
+                run_id=run.run_id,
+                stage_id=stage_id,
+                learner_profile=run.learner_profile,
+                snapshot=snapshot,
+                learning_path=run.learning_path,
+                card_type=target_card_type,
+            )
+        else:
+            cards = self._build_initial_cards(
+                run.run_id,
+                stage_id,
+                self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary),
+            )
+            card = next(
+                candidate for candidate in cards if candidate.card_type == target_card_type
+            )
+
+        run.upsert_card_for_stage_slot(stage_id, target_card_type, card)
+        run.updated_at = datetime.now(UTC).isoformat()
+        self._run_repository.save(run)
+        self._append_event(
+            run.run_id,
+            "card_ready",
+            "tutor_stage",
+            {
+                "stage_id": stage_id,
+                "card": card.to_dict(),
+                "message": "Tutor requested card ready.",
+            },
+            run.updated_at,
+        )
+        return [target_card_type]
+
+    @staticmethod
+    def _pick_tutor_card_type(message: str) -> str | None:
+        normalized = message.lower()
+        practice_markers = (
+            "practice set",
+            "practice quiz",
+            "practice questions",
+            "practice problems",
+            "short practice",
+            "short exercises",
+            "give me exercises",
+            "quiz me",
+        )
+        knowledge_map_markers = (
+            "concept map",
+            "knowledge map",
+            "relationship map",
+        )
+        if any(marker in normalized for marker in practice_markers):
+            return "practice_set"
+        if any(marker in normalized for marker in knowledge_map_markers):
+            return "knowledge_map"
+        return None
+
     async def _advance_run_via_queue(self, run_id: str) -> None:
         run = self._get_active_run(run_id)
         if run is None:

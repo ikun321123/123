@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,8 +25,12 @@ class CreateRunRequest(BaseModel):
     student_id: str | None = None
 
 
+FollowupMode = Literal["run_revision", "tutor_question"]
+
+
 class FollowupRunRequest(BaseModel):
     message: str = Field(min_length=1)
+    mode: FollowupMode = "run_revision"
 
 
 class CreateRunResponse(ApiEnvelope):
@@ -70,6 +74,10 @@ class RegenerateCardResponse(ApiEnvelope):
 
 
 class RunEventPayload(ApiEnvelope):
+    message: str | None = None
+    current_stage: str | None = None
+    question: str | None = None
+    triggered_cards: list[str] | None = None
     failure: FailureMetadata | None = None
 
 
@@ -124,3 +132,10 @@ class FollowupRunResponse(ApiEnvelope):
     status: str
     current_stage: str | None = None
     accepted_at: datetime
+
+
+class TutorAnswerPayload(ApiEnvelope):
+    message: str
+    question: str
+    current_stage: str
+    triggered_cards: list[str] = Field(default_factory=list)

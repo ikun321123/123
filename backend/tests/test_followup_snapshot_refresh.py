@@ -15,6 +15,21 @@ from app.integrations.llm_generation_client import LlmConfigurationError
 
 
 class TestFollowupSnapshotRefresh(unittest.TestCase):
+    @staticmethod
+    async def _wait_for_tutor_settled_event(
+        container: DependencyContainer,
+        run_id: str,
+    ) -> dict[str, object]:
+        for _ in range(50):
+            events = container.event_repository.list_by_run_id(run_id)
+            for event in reversed(events):
+                if event.get("stage") != "tutor_stage":
+                    continue
+                if event["event_type"] in {"tutor_answer_ready", "run_completed", "run_failed"}:
+                    return event
+            await asyncio.sleep(0.01)
+        raise AssertionError("Timed out waiting for tutor-stage event")
+
     def test_create_run_builds_one_idempotent_task_graph_on_revision_one(self) -> None:
         container = DependencyContainer()
         service = container.create_run_service()
@@ -186,6 +201,47 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
                 f"task_extended_media_asset_{result.run_id}_{latest_revision}",
             },
         )
+
+    def test_tutor_followup_keeps_existing_revision_and_task_graph(self) -> None:
+        container = DependencyContainer()
+        service = container.create_run_service()
+        result = service.execute(
+            CreateRunCommand(
+                user_input="Build a study pack, then ask a tutor question.",
+                goal_type="final-exam",
+                time_budget="7_days",
+                preferred_resource_style=["explanation", "code-demo"],
+                course_scope=["tree", "graph"],
+                idempotency_key="task-graph-tutor-followup-001",
+            )
+        )
+
+        asyncio.run(container.orchestrator.advance_run(result.run_id))
+
+        run_before = container.run_repository.get_by_run_id(result.run_id)
+        tasks_before = container.task_repository.list_by_run(result.run_id)
+
+        self.assertIsNotNone(run_before)
+        assert run_before is not None
+        prior_revision = run_before["generation_revision"]
+        prior_task_ids = {task.task_id for task in tasks_before}
+
+        asyncio.run(
+            container.create_run_followup_handler().submit_followup(
+                result.run_id,
+                message="Can you explain why preorder differs from inorder?",
+                mode="tutor_question",
+            )
+        )
+        asyncio.run(self._wait_for_tutor_settled_event(container, result.run_id))
+
+        run_after = container.run_repository.get_by_run_id(result.run_id)
+        tasks_after = container.task_repository.list_by_run(result.run_id)
+
+        self.assertIsNotNone(run_after)
+        assert run_after is not None
+        self.assertEqual(run_after["generation_revision"], prior_revision)
+        self.assertEqual({task.task_id for task in tasks_after}, prior_task_ids)
 
     def test_late_results_from_prior_revisions_do_not_overwrite_current_cards(self) -> None:
         container = DependencyContainer()

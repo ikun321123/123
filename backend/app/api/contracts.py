@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, AsyncIterator, Protocol
+from typing import Any, AsyncIterator, Literal, Protocol
+
+
+RunFollowupMode = Literal["run_revision", "tutor_question"]
 
 
 class RunCreationHandler(Protocol):
@@ -62,8 +65,9 @@ class RunFollowupHandler(Protocol):
         run_id: str,
         *,
         message: str,
+        mode: RunFollowupMode = "run_revision",
     ) -> dict[str, Any]:
-        """Submit a followup message for an existing run."""
+        """Submit a mode-aware followup for an existing run."""
 
 
 class RunEventStream(Protocol):

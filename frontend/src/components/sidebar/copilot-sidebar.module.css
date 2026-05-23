@@ -123,6 +123,63 @@
   line-height: 1.6;
 }
 
+.messageStream {
+  display: flex;
+  max-height: 360px;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.studentBubble,
+.tutorBubble {
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+}
+
+.studentBubble {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--color-primary) 12%, white);
+}
+
+.tutorBubble {
+  border: 1px solid var(--color-hairline);
+  background: var(--color-canvas);
+}
+
+.messageRole {
+  margin: 0 0 6px;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.messageText,
+.emptyMessages {
+  margin: 0;
+  color: var(--color-body);
+  line-height: 1.6;
+}
+
+.statusContext {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: 1px solid var(--color-hairline);
+  padding-top: var(--space-3);
+}
+
+.statusLabel {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .eventList {
   margin: 0;
   padding-left: 20px;
@@ -130,6 +187,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  font-size: 13px;
 }
 
 .streamState {

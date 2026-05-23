@@ -133,5 +133,6 @@ async def submit_followup(
     result = await handler.submit_followup(
         run_id,
         message=payload.message,
+        mode=payload.mode,
     )
     return FollowupRunResponse.model_validate(result)

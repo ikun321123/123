@@ -22,6 +22,7 @@ export function connectRunStream(
     "card_ready",
     "card_failed",
     "card_regeneration_started",
+    "tutor_answer_ready",
     "run_failed",
     "run_completed",
     "run_cancelled",

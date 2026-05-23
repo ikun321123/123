@@ -34,6 +34,7 @@ class Run:
     cards_by_stage: dict[str, list[ResourceCard]] = field(default_factory=dict)
     stage_slots: dict[str, dict[str, str]] = field(default_factory=dict)
     sidebar_summary: dict[str, Any] = field(default_factory=dict)
+    tutor_state: dict[str, Any] = field(default_factory=dict)
     timeouts: dict[str, Any] = field(default_factory=dict)
     cancel_state: str = "active"
     created_at: str = ""
@@ -120,6 +121,7 @@ class Run:
             cards_by_stage=cards_by_stage,
             stage_slots=deepcopy(data.get("stage_slots", {})),
             sidebar_summary=deepcopy(data.get("sidebar_summary", {})),
+            tutor_state=deepcopy(data.get("tutor_state", {})),
             timeouts=deepcopy(data.get("timeouts", {})),
             cancel_state=data.get("cancel_state", "active"),
             created_at=data.get("created_at", ""),
@@ -144,6 +146,7 @@ class Run:
             },
             "stage_slots": deepcopy(self.stage_slots),
             "sidebar_summary": deepcopy(self.sidebar_summary),
+            "tutor_state": deepcopy(self.tutor_state),
             "timeouts": deepcopy(self.timeouts),
             "cancel_state": self.cancel_state,
             "created_at": self.created_at,

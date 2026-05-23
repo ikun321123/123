@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+from typing import Literal
 from uuid import uuid4
 
 from app.domain import learner_profile_value, validate_schema_payload
@@ -281,6 +282,25 @@ _BODY_PROMPT_SPECS: dict[str, dict[str, object]] = {
 class GenerationAgentClient:
     def __init__(self, *, llm_client=None) -> None:
         self._llm_client = llm_client
+
+    async def generate_tutor_card(
+        self,
+        *,
+        run_id: str,
+        stage_id: str,
+        learner_profile: dict[str, object],
+        snapshot: RetrievalSnapshot,
+        learning_path: dict[str, object],
+        card_type: Literal["knowledge_map", "practice_set"],
+    ) -> ResourceCard:
+        return await self.generate_card_for_slot(
+            run_id=run_id,
+            stage_id=stage_id,
+            learner_profile=learner_profile,
+            snapshot=snapshot,
+            learning_path=learning_path,
+            card_type=card_type,
+        )
 
     async def generate_card_for_slot(
         self,
