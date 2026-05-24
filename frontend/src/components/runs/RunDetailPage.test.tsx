@@ -48,6 +48,8 @@ describe("RunDetailPage", () => {
     expect(screen.getByText(/current stage:\s*stage_3_output/i)).toBeInTheDocument();
     expect(screen.getByText("run_completed")).toBeInTheDocument();
     expect(screen.getByText(/planning_task/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /evidence center/i })).toBeInTheDocument();
+    expect(screen.getByText(/observable orchestration trail/i)).toBeInTheDocument();
   });
 
   it("does not present a live cancel action for terminal runs", () => {

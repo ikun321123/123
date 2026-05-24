@@ -7,6 +7,7 @@ import Link from "next/link";
 import { PageShell } from "@/src/components/layout/PageShell";
 import { CopilotSidebar } from "@/src/components/sidebar/CopilotSidebar";
 import { LearningWorkspace } from "@/src/components/workspace/LearningWorkspace";
+import styles from "./page.module.css";
 import {
   cancelRun,
   createRun,
@@ -359,21 +360,91 @@ export default function HomePage() {
     !isTerminalRunStatus(run?.status);
   const inputSummary = run?.sidebar_summary?.input_summary ?? lastSubmittedPrompt;
   const events = run?.sidebar_summary?.latest_key_events ?? [];
+  const generatedCardCount = Object.values(run?.cards_by_stage ?? {}).reduce(
+    (total, cards) => total + cards.length,
+    0,
+  );
+  const stageCount = run?.learning_path?.stages?.length ?? 0;
+  const knowledgeUnitCount = run?.retrieval_snapshot_summary?.unit_count ?? 0;
+  const riskLevel = run?.assessment_summary?.learning_risk_level ?? "profiling";
 
   return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", padding: "12px 24px 0" }}>
-        <Link href="/runs">Run history</Link>
-        {run?.run_id ? <Link href={`/runs/${run.run_id}`}>View run details</Link> : null}
-        {run?.run_id ? (
-          <Link href={`/runs/${run.run_id}/profile`}>
-            View learner profile
-          </Link>
-        ) : null}
-        <button disabled={!canCancel} onClick={handleCancelRun} type="button">
-          {isCancelling || run?.status === "cancelling" ? "Cancelling..." : "Cancel run"}
-        </button>
-      </div>
+    <div className={styles.page}>
+      <header className={styles.topBar}>
+        <div className={styles.brandLockup}>
+          <span className={styles.brandMark}>DS</span>
+          <div>
+            <p className={styles.brandName}>Adaptive Data Structure Studio</p>
+            <p className={styles.brandMeta}>RAG + multi-agent personalized learning prototype</p>
+          </div>
+        </div>
+        <nav aria-label="Demo navigation" className={styles.navActions}>
+          <Link className={styles.navLink} href="/runs">Run history</Link>
+          {run?.run_id ? <Link className={styles.navLink} href={`/runs/${run.run_id}`}>View run details</Link> : null}
+          {run?.run_id ? (
+            <Link className={styles.navLink} href={`/runs/${run.run_id}/profile`}>
+              View learner profile
+            </Link>
+          ) : null}
+          <button className={styles.cancelButton} disabled={!canCancel} onClick={handleCancelRun} type="button">
+            {isCancelling || run?.status === "cancelling" ? "Cancelling..." : "Cancel run"}
+          </button>
+        </nav>
+      </header>
+
+      <section className={styles.showcase} aria-labelledby="innovation-heading">
+        <div className={styles.heroCopy}>
+          <p className={styles.eyebrow}>Product innovation focus</p>
+          <h1 className={styles.headline} id="innovation-heading">
+            A learning system that improves as the student responds.
+          </h1>
+          <p className={styles.lead}>
+            Built for data structure learning, this prototype turns RAG retrieval and
+            multi-agent orchestration into a closed loop: diagnose the learner, plan the
+            path, generate resources, capture feedback, and re-plan with a richer profile.
+          </p>
+          <div className={styles.loopRail} aria-label="Personalized learning loop">
+            {["Diagnose", "Plan", "Generate", "Practice", "Feedback", "Re-plan"].map((step) => (
+              <span className={styles.loopStep} key={step}>{step}</span>
+            ))}
+          </div>
+        </div>
+        <aside className={styles.proofPanel} aria-label="Live product evidence">
+          <p className={styles.eyebrow}>Live proof board</p>
+          <h2 className={styles.proofTitle}>Personalized loop telemetry</h2>
+          <p className={styles.proofText}>
+            The workspace below is the real demo surface: every run exposes profile,
+            path, retrieval, card generation, tutor followup, and assessment signals.
+          </p>
+          <div className={styles.metricGrid}>
+            <div className={styles.metric}>
+              <span className={styles.metricValue}>{run?.status ?? "idle"}</span>
+              <span className={styles.metricLabel}>Run state</span>
+            </div>
+            <div className={styles.metric}>
+              <span className={styles.metricValue}>{stageCount}</span>
+              <span className={styles.metricLabel}>Planned stages</span>
+            </div>
+            <div className={styles.metric}>
+              <span className={styles.metricValue}>{generatedCardCount}</span>
+              <span className={styles.metricLabel}>Generated cards</span>
+            </div>
+            <div className={styles.metric}>
+              <span className={styles.metricValue}>{knowledgeUnitCount}</span>
+              <span className={styles.metricLabel}>Knowledge units</span>
+            </div>
+            <div className={styles.metric}>
+              <span className={styles.metricValue}>{riskLevel}</span>
+              <span className={styles.metricLabel}>Learning risk</span>
+            </div>
+            <div className={styles.metric}>
+              <span className={styles.metricValue}>{streamState}</span>
+              <span className={styles.metricLabel}>SSE channel</span>
+            </div>
+          </div>
+        </aside>
+      </section>
+
       <PageShell
         sidebar={
           <CopilotSidebarWithMessages

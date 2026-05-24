@@ -45,14 +45,14 @@ export function CopilotSidebar({
         <p className={styles.eyebrow}>Copilot Sidebar</p>
         <div className={styles.modeRow}>
           <h1 className={styles.title}>
-            {isFollowupMode ? "Continue the current learning run" : "Describe what you want to improve"}
+            {isFollowupMode ? "Tune the learning loop" : "Start with the learner"}
           </h1>
           <span className={styles.modePill}>{isFollowupMode ? "Followup" : "Create"}</span>
         </div>
         <p className={styles.description}>
           {isFollowupMode
-            ? "Send more context or a next instruction without clearing the current workspace."
-            : "Start a new run by describing your weak spots, goals, and the kind of help you want."}
+            ? "Ask a tutor question or add evidence so the current run can refresh resources and profile signals."
+            : "Describe weak spots, goals, time budget, and resource preferences so the system can diagnose before generating."}
         </p>
         {runId ? <p className={styles.runMeta}>Run ID: {runId}</p> : null}
       </div>

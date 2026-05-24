@@ -17,7 +17,7 @@ export function RunHistoryListItem({ run }: RunHistoryListItemProps) {
     <article className={styles.runCard}>
       <div className={styles.runCardHeader}>
         <div>
-          <p className={styles.runLabel}>Run ID</p>
+          <p className={styles.runLabel}>Learning case</p>
           <h2 className={styles.runTitle}>{run.run_id}</h2>
         </div>
         <span className={styles.statusBadge}>{run.status}</span>
@@ -37,7 +37,7 @@ export function RunHistoryListItem({ run }: RunHistoryListItemProps) {
         </div>
       </dl>
       <Link className={styles.detailLink} href={`/runs/${run.run_id}`}>
-        Open details
+        Open evidence center
       </Link>
     </article>
   );

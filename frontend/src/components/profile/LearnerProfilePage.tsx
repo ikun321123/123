@@ -59,19 +59,44 @@ export function LearnerProfilePage({
   const dimensions = Object.entries(learnerProfile).filter(
     ([key, value]) => key !== "last_updated_at" && value && typeof value === "object" && "value" in value,
   );
+  const weakTopics = learnerProfile.weak_topics?.value;
+  const weakTopicCount = Array.isArray(weakTopics) ? weakTopics.length : weakTopics ? 1 : 0;
 
   return (
     <section className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>Learner profile</p>
+          <p className={styles.eyebrow}>Dynamic learning dossier</p>
           <h1 className={styles.title}>Learner Profile</h1>
+          <p className={styles.heroText}>
+            A persistent profile that turns student input, tutor followups, practice
+            attempts, and resource signals into the next learning adjustment.
+          </p>
           <p className={styles.meta}>Run ID: {runId}</p>
         </div>
         <p className={styles.meta}>
           Last updated: {learnerProfile.last_updated_at ?? "Not available"}
         </p>
       </header>
+
+      <div className={styles.dossierStats} aria-label="Learning dossier signals">
+        <div className={styles.statTile}>
+          <span>Profile dimensions</span>
+          <strong>{dimensions.length}</strong>
+        </div>
+        <div className={styles.statTile}>
+          <span>Weak topic signals</span>
+          <strong>{weakTopicCount}</strong>
+        </div>
+        <div className={styles.statTile}>
+          <span>Feedback updates</span>
+          <strong>{history.length}</strong>
+        </div>
+        <div className={styles.statTile}>
+          <span>Risk level</span>
+          <strong>{assessment?.learning_risk_level ?? "pending"}</strong>
+        </div>
+      </div>
 
       <div className={styles.grid}>
         {dimensions.map(([key, dimension]) => {

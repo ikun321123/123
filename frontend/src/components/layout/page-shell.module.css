@@ -1,23 +1,33 @@
 .page {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  min-height: 100vh;
-  background: var(--color-canvas);
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  gap: 0;
+  margin: 0 28px 40px;
+  min-height: 86vh;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 24px 70px rgba(20, 20, 19, 0.12);
 }
 
 .sidebar {
-  border-right: 1px solid var(--color-hairline);
-  background: var(--color-surface-soft);
+  border-right: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
+  background:
+    linear-gradient(180deg, rgba(245, 240, 232, 0.96), rgba(250, 249, 245, 0.96)),
+    var(--color-surface-soft);
 }
 
 .workspace {
   min-width: 0;
-  background: var(--color-canvas);
+  background: rgba(250, 249, 245, 0.74);
 }
 
 @media (max-width: 900px) {
   .page {
     grid-template-columns: 1fr;
+    margin-right: 16px;
+    margin-left: 16px;
   }
 
   .sidebar {
@@ -25,4 +35,3 @@
     border-bottom: 1px solid var(--color-hairline);
   }
 }
-

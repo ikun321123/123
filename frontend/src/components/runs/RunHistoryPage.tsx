@@ -13,10 +13,11 @@ export function RunHistoryPage({ runs }: RunHistoryPageProps) {
   return (
     <main className={styles.shell}>
       <header className={styles.hero}>
-        <p className={styles.eyebrow}>Recent Runs</p>
-        <h1 className={styles.title}>See the latest learning runs at a glance.</h1>
+        <p className={styles.eyebrow}>Learning case library</p>
+        <h1 className={styles.title}>Every run becomes a reusable proof of personalization.</h1>
         <p className={styles.subtitle}>
-          Open a run to inspect its status, event trail, and task progress.
+          Review the cases behind the demo: each record keeps its status, event trail,
+          task progress, and links back to the learner profile evidence.
         </p>
       </header>
       <RunHistoryList runs={runs} />

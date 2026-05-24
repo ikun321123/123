@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "数据结构学习包",
-  description: "个性化数据结构学习工作台",
+  title: "Adaptive Data Structure Studio",
+  description: "Personalized data structure learning workspace with RAG and multi-agent orchestration.",
 };
 
 export default function RootLayout({
@@ -17,4 +17,3 @@ export default function RootLayout({
     </html>
   );
 }
-

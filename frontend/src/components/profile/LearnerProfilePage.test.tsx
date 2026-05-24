@@ -77,6 +77,8 @@ describe("LearnerProfilePage", () => {
     );
 
     expect(screen.getByRole("heading", { name: /learner profile/i })).toBeInTheDocument();
+    expect(screen.getByText(/dynamic learning dossier/i)).toBeInTheDocument();
+    expect(screen.getByText(/feedback updates/i)).toBeInTheDocument();
     expect(screen.getByText(/run_profile_001/i)).toBeInTheDocument();
     expect(screen.getByText(/computer science/i)).toBeInTheDocument();
     expect(screen.getByText(/final-exam/i)).toBeInTheDocument();
@@ -136,7 +138,7 @@ describe("LearnerProfilePage", () => {
       />,
     );
 
-    expect(screen.getByText(/resource feedback/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /resource feedback/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /submit feedback/i }));
     expect(onSubmitFeedback).toHaveBeenCalledTimes(1);
   });

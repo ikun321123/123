@@ -26,7 +26,7 @@ describe("RunHistoryList", () => {
     );
 
     expect(screen.getByText("run_001")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /open details/i })).toHaveAttribute("href", "/runs/run_001");
+    expect(screen.getByRole("link", { name: /open evidence center/i })).toHaveAttribute("href", "/runs/run_001");
   });
 
   it("renders an empty state when there are no runs", () => {

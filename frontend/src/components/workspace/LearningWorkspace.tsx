@@ -131,6 +131,21 @@ export function LearningWorkspace({
   const currentStageLabel =
     path?.stages?.find((stage) => stage.stage_id === run?.current_stage)?.label ?? run?.current_stage ?? "Not started";
   const currentStageId = run?.current_stage ?? null;
+  const totalCards = Object.values(run?.cards_by_stage ?? {}).reduce(
+    (count, cards) => count + cards.length,
+    0,
+  );
+  const readyCards = Object.values(run?.cards_by_stage ?? {}).reduce(
+    (count, cards) => count + cards.filter((card) => card.status === "ready").length,
+    0,
+  );
+  const loopSignals = [
+    { label: "Profile", value: run?.learner_profile ? "ready" : "waiting" },
+    { label: "Retrieval", value: run?.retrieval_snapshot_summary ? `${run.retrieval_snapshot_summary.unit_count} units` : "waiting" },
+    { label: "Path", value: path?.stages?.length ? `${path.stages.length} stages` : "waiting" },
+    { label: "Resources", value: `${readyCards}/${totalCards}` },
+    { label: "Assessment", value: run?.assessment_summary?.diagnosis_status ?? "pending" },
+  ];
   const stageSlotMap = currentStageId ? (run?.stage_slots?.[currentStageId] ?? {}) : {};
   const stageSlotOrder = Object.values(stageSlotMap);
   const stageCards = sortCardsBySlotOrder(currentStageCards, stageSlotOrder);
@@ -333,12 +348,24 @@ export function LearningWorkspace({
         <div>
           <p className={styles.eyebrow}>Learning Workspace</p>
           <h2 className={styles.title}>{path?.path_title || "Waiting for your personalized learning package"}</h2>
+          <p className={styles.headerLead}>
+            Real-time orchestration surface for the diagnose, plan, generate, feedback, and re-plan loop.
+          </p>
         </div>
         <div className={styles.statusPanel}>
           <span className={styles.badge}>{run?.status || "idle"}</span>
           <span className={styles.streamState}>{streamState}</span>
         </div>
       </header>
+
+      <section className={styles.signalDeck} aria-label="Closed loop signals">
+        {loopSignals.map((signal) => (
+          <div className={styles.signalCard} key={signal.label}>
+            <span>{signal.label}</span>
+            <strong>{signal.value}</strong>
+          </div>
+        ))}
+      </section>
 
       <section className={styles.overviewCard}>
         <h3 className={styles.sectionTitle}>Overview</h3>

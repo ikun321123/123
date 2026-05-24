@@ -86,7 +86,6 @@ function buildRunSnapshot(overrides: Partial<RunSnapshot> = {}): RunSnapshot {
     current_stage: "stage_1_foundation",
     created_at: "2026-05-22T00:00:00Z",
     updated_at: "2026-05-22T00:05:00Z",
-    learner_profile: null,
     cards_by_stage: {
       stage_1_foundation: [],
     },
@@ -202,6 +201,19 @@ describe("HomePage tutor followup state", () => {
       "Because both expand outward one layer at a time.",
     );
     expect(getRunEventsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("presents the product innovation loop and demo navigation", () => {
+    getRunSnapshotMock.mockResolvedValue(buildRunSnapshot());
+
+    render(<HomePage />);
+
+    const loop = screen.getByLabelText(/personalized learning loop/i);
+    expect(loop).toHaveTextContent(/diagnose/i);
+    expect(loop).toHaveTextContent(/plan/i);
+    expect(loop).toHaveTextContent(/generate/i);
+    expect(loop).toHaveTextContent(/feedback/i);
+    expect(screen.getByRole("link", { name: /run history/i })).toHaveAttribute("href", "/runs");
   });
 
   it("optimistically appends tutor questions and avoids snapshot refresh for text-only tutor answers", async () => {

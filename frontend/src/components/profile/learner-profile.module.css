@@ -4,8 +4,8 @@
   flex-direction: column;
   gap: 24px;
   background:
-    radial-gradient(circle at top left, rgba(211, 226, 255, 0.7), transparent 34%),
-    linear-gradient(180deg, #f6f1e8 0%, #fbfaf7 48%, #f4f7fb 100%);
+    radial-gradient(circle at 82% 8%, rgba(93, 184, 166, 0.18), transparent 30%),
+    linear-gradient(135deg, #faf9f5 0%, #f5f0e8 48%, #eef6f3 100%);
   padding: 32px 28px 48px;
 }
 
@@ -28,16 +28,59 @@
 
 .title {
   margin: 0;
-  color: #182333;
+  color: var(--color-ink);
+  font-family: var(--font-display);
   font-size: clamp(32px, 4vw, 52px);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.05;
+}
+
+.heroText {
+  max-width: 760px;
+  margin: 12px 0 0;
+  color: var(--color-body);
+  font-size: 17px;
+  line-height: 1.65;
 }
 
 .meta {
   margin: 8px 0 0;
   color: #4e5d73;
   font-size: 14px;
+}
+
+.dossierStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.statTile {
+  display: flex;
+  min-height: 104px;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(24, 35, 51, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 14px 40px rgba(24, 35, 51, 0.08);
+  padding: 16px;
+}
+
+.statTile span {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.statTile strong {
+  color: var(--color-ink);
+  font-family: var(--font-code);
+  font-size: 24px;
+  line-height: 1.25;
+  word-break: break-word;
 }
 
 .grid {
@@ -50,7 +93,7 @@
 .emptyState,
 .historyShell {
   border: 1px solid rgba(24, 35, 51, 0.1);
-  border-radius: 24px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.9);
   box-shadow: 0 14px 40px rgba(24, 35, 51, 0.08);
 }
@@ -98,7 +141,7 @@
 
 .assessmentShell {
   border: 1px solid rgba(24, 35, 51, 0.1);
-  border-radius: 24px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 14px 40px rgba(24, 35, 51, 0.08);
   padding: 24px;
@@ -120,7 +163,7 @@
 
 .metricCard {
   border: 1px solid rgba(24, 35, 51, 0.08);
-  border-radius: 18px;
+  border-radius: 10px;
   background: #ffffff;
   padding: 16px;
 }
@@ -193,5 +236,15 @@
 @media (max-width: 640px) {
   .page {
     padding: 24px 16px 36px;
+  }
+
+  .dossierStats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 960px) {
+  .dossierStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
