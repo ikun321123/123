@@ -7,10 +7,22 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.domain.models.task import QueueTask
-from app.persistence.task_repository import InMemoryTaskRepository
+from app.persistence.task_repository import InMemoryTaskRepository, build_task_dedupe_key
 
 
 class TestTaskRepository(unittest.TestCase):
+    def test_build_task_dedupe_key_normalizes_none_target_card_type(self) -> None:
+        self.assertEqual(
+            build_task_dedupe_key(
+                run_id="run_1",
+                generation_revision=1,
+                stage_id="stage_1_foundation",
+                task_type="planning_task",
+                target_card_type=None,
+            ),
+            "run_1:1:stage_1_foundation:planning_task:__none__",
+        )
+
     def test_list_runnable_tasks_filters_by_dependency_and_revision(self) -> None:
         repo = InMemoryTaskRepository()
         repo.save(

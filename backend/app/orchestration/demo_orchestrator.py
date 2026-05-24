@@ -9,8 +9,12 @@ from app.domain.models import QueueTask, ResourceCard, RetrievalSnapshot
 from app.integrations.llm_generation_client import LlmGenerationClient
 from app.integrations.quality_check_client import QualityCheckClient
 from app.integrations.retrieval_client import RetrievalInsufficientGroundingError
-from app.persistence.retrieval_snapshot_repository import InMemoryRetrievalSnapshotRepository
-from app.persistence.task_repository import InMemoryTaskRepository
+from app.persistence.protocols import (
+    RetrievalSnapshotRepositoryProtocol,
+    RunEventRepositoryProtocol,
+    RunRepositoryProtocol,
+    TaskRepositoryProtocol,
+)
 
 
 UTC = timezone.utc
@@ -19,16 +23,16 @@ UTC = timezone.utc
 class DemoRunOrchestrator:
     def __init__(
         self,
-        run_repository,
-        event_repository,
+        run_repository: RunRepositoryProtocol,
+        event_repository: RunEventRepositoryProtocol,
         *,
         retrieval_client=None,
         generation_agent_client=None,
         planning_agent_client=None,
         quality_check_client: QualityCheckClient | None = None,
         task_queue=None,
-        task_repository: InMemoryTaskRepository | None = None,
-        retrieval_snapshot_repository: InMemoryRetrievalSnapshotRepository | None = None,
+        task_repository: TaskRepositoryProtocol | None = None,
+        retrieval_snapshot_repository: RetrievalSnapshotRepositoryProtocol | None = None,
         student_profile_repository=None,
         learner_profile_update_service=None,
     ) -> None:
@@ -43,6 +47,17 @@ class DemoRunOrchestrator:
         self._retrieval_snapshot_repository = retrieval_snapshot_repository
         self._student_profile_repository = student_profile_repository
         self._learner_profile_update_service = learner_profile_update_service
+
+    async def resume_run(self, run_id: str) -> None:
+        run = self._run_repository.get_model_by_run_id(run_id)
+        if run is None:
+            return
+        if self._task_queue is None or self._task_repository is None:
+            return
+        if self._task_repository.list_by_run(run_id):
+            await self._task_queue.run_until_idle()
+            return
+        await self._advance_run_via_queue(run_id)
 
     async def advance_run(self, run_id: str) -> None:
         if self._task_queue is not None and self._task_repository is not None:

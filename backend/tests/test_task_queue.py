@@ -342,7 +342,7 @@ class TestTaskQueue(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(worker.started, [])
 
     async def test_runtime_orchestrator_path_dispatches_through_task_queue(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         executed: list[str] = []
         original_execute = container.task_worker.execute
 
@@ -376,7 +376,7 @@ class TestTaskQueue(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any(task_type == "generate_extended_card_task" for task_type in executed))
 
     async def test_runtime_cancellation_adapter_marks_queue_tasks_cancelled(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         container.task_repository.save(
             _make_task(
                 "queued_cancel_me",
@@ -397,6 +397,37 @@ class TestTaskQueue(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response["status"], "cancelled")
         self.assertEqual(task.status, "cancelled")
         self.assertEqual(run["cancel_state"], "cancelled")
+
+    async def test_resume_run_drains_existing_persisted_task_graph(self) -> None:
+        worker = _FakeWorker()
+        task_repository = InMemoryTaskRepository(
+            [
+                _make_task("resume_task", "run_1", created_at="2026-05-19T00:00:01+00:00"),
+            ]
+        )
+        run_repository = InMemoryRunRepository([_make_run("run_1")])
+        queue = TaskQueue(
+            task_repository=task_repository,
+            run_repository=run_repository,
+            worker=worker,
+            max_concurrency=1,
+        )
+        container = DependencyContainer(storage_mode="memory")
+        orchestrator = container.orchestrator.__class__(
+            run_repository,
+            container.event_repository,
+            task_queue=queue,
+            task_repository=task_repository,
+            retrieval_snapshot_repository=container.retrieval_snapshot_repository,
+        )
+
+        await orchestrator.resume_run("run_1")
+
+        resumed = task_repository.get("resume_task")
+        self.assertIsNotNone(resumed)
+        assert resumed is not None
+        self.assertEqual(resumed.status, "succeeded")
+        self.assertEqual(worker.started, ["resume_task"])
 
 
 if __name__ == "__main__":

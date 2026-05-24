@@ -16,6 +16,12 @@
 - `docs/2026-05-09-backend-state-machine.md`
 - `docs/2026-05-09-backend-api-and-sse-contract.md`
 
+## Persistence Modes
+
+- `APP_STORAGE_MODE=sqlite` uses `APP_SQLITE_PATH` and enables startup recovery for persisted runs and tasks.
+- `APP_STORAGE_MODE=memory` keeps the previous in-memory behavior for fast tests and local debugging.
+- `APP_SQLITE_PATH` defaults to `backend/data/app.db` when SQLite mode is active.
+
 ## Live GLM Regression Test
 
 The live GLM regression test is optional and skipped by default.

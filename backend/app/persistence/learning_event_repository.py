@@ -6,7 +6,7 @@ from typing import Iterable, Mapping
 from app.domain.models.learning_event import LearningEvent
 
 
-class LearningEventRepository:
+class InMemoryLearningEventRepository:
     def __init__(self, seed_events: Iterable[LearningEvent | Mapping[str, object]] | None = None) -> None:
         self._events_by_run: dict[str, list[LearningEvent]] = {}
         for event in seed_events or []:
@@ -50,3 +50,6 @@ class LearningEventRepository:
         if isinstance(event, LearningEvent):
             return LearningEvent.from_mapping(event.to_dict())
         return LearningEvent.from_mapping(deepcopy(dict(event)))
+
+
+LearningEventRepository = InMemoryLearningEventRepository

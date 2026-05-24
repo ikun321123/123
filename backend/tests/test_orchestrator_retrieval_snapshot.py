@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.application.create_run_service import CreateRunCommand
-from app.dependencies import container
+from app.dependencies import DependencyContainer
 from app.integrations.planning_agent_client import PlanningAgentClient
 from app.integrations.retrieval_client import RetrievalInsufficientGroundingError
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
@@ -37,6 +37,7 @@ class _RecordingPlanningAgentClient(PlanningAgentClient):
 
 class TestOrchestratorRetrievalSnapshot(unittest.TestCase):
     def test_orchestrator_uses_real_retrieval_snapshot(self) -> None:
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(
@@ -67,6 +68,7 @@ class TestOrchestratorRetrievalSnapshot(unittest.TestCase):
         self.assertEqual(frozen_events[0]["payload"]["snapshot_id"], snapshot["snapshot_id"])
 
     def test_orchestrator_emits_expected_stage_events_in_order(self) -> None:
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(
@@ -116,6 +118,7 @@ class TestOrchestratorRetrievalSnapshot(unittest.TestCase):
         self.assertIn("graph", run["learning_path"]["path_title"].lower())
 
     def test_orchestrator_stops_before_planning_when_retrieval_has_no_grounding(self) -> None:
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(

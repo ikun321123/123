@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
 
@@ -34,7 +35,13 @@ def configure_llm_debug_logging(log_path: Path | None = None) -> None:
 
 def create_app() -> FastAPI:
     configure_llm_debug_logging()
-    app = FastAPI(title="Learning Package Backend", version="0.1.0")
+
+    @asynccontextmanager
+    async def _lifespan(_: FastAPI):
+        await container.startup()
+        yield
+
+    app = FastAPI(title="Learning Package Backend", version="0.1.0", lifespan=_lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[

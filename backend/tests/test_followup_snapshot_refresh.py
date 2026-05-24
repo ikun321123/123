@@ -31,7 +31,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         raise AssertionError("Timed out waiting for tutor-stage event")
 
     def test_create_run_builds_one_idempotent_task_graph_on_revision_one(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
 
         first = service.execute(
@@ -84,7 +84,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertEqual(len(tasks), len(expected_task_ids))
 
     def test_refresh_creates_revision_scoped_regeneration_task_and_preserves_slot_identity(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(
@@ -134,7 +134,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertEqual(regen_tasks[0].generation_revision, run_after["generation_revision"])
 
     def test_followup_creates_new_revision_new_snapshot_and_new_graph(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(
@@ -203,7 +203,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         )
 
     def test_tutor_followup_keeps_existing_revision_and_task_graph(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(
@@ -244,7 +244,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertEqual({task.task_id for task in tasks_after}, prior_task_ids)
 
     def test_late_results_from_prior_revisions_do_not_overwrite_current_cards(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(
@@ -320,7 +320,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertNotEqual(updated_card["title"], "STALE TITLE SHOULD NOT WIN")
 
     def test_advance_run_queue_path_revalidates_llm_config(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(
@@ -346,7 +346,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
             container.orchestrator._validate_llm_configuration_if_enabled = original_validator  # type: ignore[method-assign]
 
     def test_sse_visible_terminal_states_align_with_run_status(self) -> None:
-        success_container = DependencyContainer()
+        success_container = DependencyContainer(storage_mode="memory")
         success_result = success_container.create_run_service().execute(
             CreateRunCommand(
                 user_input="Finish a normal study pack.",
@@ -369,7 +369,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertEqual(success_stream[-2]["event"], "run_completed")
         self.assertEqual(success_stream[-2]["data"]["payload"]["status"], success_run["status"])
 
-        failure_container = DependencyContainer()
+        failure_container = DependencyContainer(storage_mode="memory")
         failure_result = failure_container.create_run_service().execute(
             CreateRunCommand(
                 user_input="Try a pack with no grounded retrieval.",
@@ -397,7 +397,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
             "Retrieval snapshot did not contain enough grounded units to start planning.",
         )
 
-        partial_container = DependencyContainer()
+        partial_container = DependencyContainer(storage_mode="memory")
         partial_result = partial_container.create_run_service().execute(
             CreateRunCommand(
                 user_input="Produce a partially completed run.",
@@ -450,7 +450,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertEqual(partial_run["status"], "partial_completed")
 
     def test_finalize_graph_run_surfaces_real_planning_failure_message(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         result = container.create_run_service().execute(
             CreateRunCommand(
                 user_input="Timeout during planning.",
@@ -514,7 +514,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
             "The read operation timed out",
         )
 
-        cancelled_container = DependencyContainer()
+        cancelled_container = DependencyContainer(storage_mode="memory")
         cancelled_result = cancelled_container.create_run_service().execute(
             CreateRunCommand(
                 user_input="Cancel a run and verify stream visibility.",

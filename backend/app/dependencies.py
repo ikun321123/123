@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import AsyncIterator
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -10,6 +12,7 @@ from app.application.create_run_service import CreateRunService
 from app.application.record_practice_attempt_service import RecordPracticeAttemptService
 from app.application.record_resource_feedback_service import RecordResourceFeedbackService
 from app.application.recompute_assessment_service import RecomputeAssessmentService
+from app.application.run_recovery_service import RunRecoveryService
 from app.api.contracts import RunFollowupMode
 from app.application.get_run_snapshot_service import GetRunSnapshotService
 from app.application.update_learner_profile_service import UpdateLearnerProfileService
@@ -23,14 +26,33 @@ from app.orchestration.demo_orchestrator import DemoRunOrchestrator
 from app.orchestration.task_queue import TaskQueue
 from app.orchestration.task_worker import TaskWorker
 from app.persistence import InMemoryStudentProfileRepository
-from app.persistence.learning_event_repository import LearningEventRepository
+from app.persistence.learning_event_repository import InMemoryLearningEventRepository
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
+from app.persistence.protocols import (
+    LearningEventRepositoryProtocol,
+    RetrievalSnapshotRepositoryProtocol,
+    RunEventRepositoryProtocol,
+    RunRepositoryProtocol,
+    TaskRepositoryProtocol,
+)
 from app.persistence.retrieval_snapshot_repository import InMemoryRetrievalSnapshotRepository
-from app.persistence.task_repository import InMemoryTaskRepository
+from app.persistence.sqlite_event_repository import SqliteRunEventRepository
+from app.persistence.sqlite_learning_event_repository import SqliteLearningEventRepository
+from app.persistence.sqlite_retrieval_snapshot_repository import SqliteRetrievalSnapshotRepository
+from app.persistence.sqlite_run_repository import SqliteRunRepository
+from app.persistence.task_repository import InMemoryTaskRepository, SqliteTaskRepository
 from app.streaming.sse_publisher import SsePublisher
 
 
 UTC = timezone.utc
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _resolve_sqlite_path(path_value: str | Path | None) -> Path:
+    raw = Path(path_value or os.getenv("APP_SQLITE_PATH", "backend/data/app.db"))
+    if raw.is_absolute():
+        return raw
+    return REPO_ROOT / raw
 
 
 class RunCreationHandlerAdapter:
@@ -77,7 +99,7 @@ class RunSnapshotReaderAdapter:
 
 
 class RunListReaderAdapter:
-    def __init__(self, run_repository: InMemoryRunRepository) -> None:
+    def __init__(self, run_repository: RunRepositoryProtocol) -> None:
         self._run_repository = run_repository
 
     async def list_runs(self) -> list[dict[str, Any]]:
@@ -90,7 +112,7 @@ class RunListReaderAdapter:
 
 
 class RunEventsReaderAdapter:
-    def __init__(self, event_repository: InMemoryEventRepository) -> None:
+    def __init__(self, event_repository: RunEventRepositoryProtocol) -> None:
         self._event_repository = event_repository
 
     async def list_run_events(
@@ -110,8 +132,8 @@ class RunEventsReaderAdapter:
 class RunTasksReaderAdapter:
     def __init__(
         self,
-        run_repository: InMemoryRunRepository,
-        task_repository: InMemoryTaskRepository,
+        run_repository: RunRepositoryProtocol,
+        task_repository: TaskRepositoryProtocol,
     ) -> None:
         self._run_repository = run_repository
         self._task_repository = task_repository
@@ -133,7 +155,7 @@ class StudentProfileReaderAdapter:
 
 
 class AssessmentReaderAdapter:
-    def __init__(self, run_repository: InMemoryRunRepository) -> None:
+    def __init__(self, run_repository: RunRepositoryProtocol) -> None:
         self._run_repository = run_repository
 
     async def get_run_assessment(self, run_id: str) -> dict[str, Any] | None:
@@ -162,8 +184,8 @@ class ResourceFeedbackHandlerAdapter:
 class RunCancellationHandlerAdapter:
     def __init__(
         self,
-        run_repository: InMemoryRunRepository,
-        event_repository: InMemoryEventRepository,
+        run_repository: RunRepositoryProtocol,
+        event_repository: RunEventRepositoryProtocol,
         task_queue: TaskQueue,
     ) -> None:
         self._run_repository = run_repository
@@ -272,8 +294,8 @@ class RunCardRegenerationHandlerAdapter:
 class RunFollowupHandlerAdapter:
     def __init__(
         self,
-        run_repository: InMemoryRunRepository,
-        event_repository: InMemoryEventRepository,
+        run_repository: RunRepositoryProtocol,
+        event_repository: RunEventRepositoryProtocol,
         orchestrator: DemoRunOrchestrator,
     ) -> None:
         self._run_repository = run_repository
@@ -419,7 +441,7 @@ class RunFollowupHandlerAdapter:
 
 
 class RunEventStreamAdapter:
-    def __init__(self, event_repository: InMemoryEventRepository) -> None:
+    def __init__(self, event_repository: RunEventRepositoryProtocol) -> None:
         self._event_repository = event_repository
 
     async def stream_events(
@@ -461,13 +483,40 @@ class RunEventStreamAdapter:
 
 
 class DependencyContainer:
-    def __init__(self) -> None:
-        self.run_repository = InMemoryRunRepository()
+    def __init__(
+        self,
+        *,
+        storage_mode: str | None = None,
+        sqlite_path: str | Path | None = None,
+    ) -> None:
+        self.storage_mode = storage_mode or os.getenv("APP_STORAGE_MODE", "sqlite")
+        self.sqlite_path = _resolve_sqlite_path(sqlite_path)
+        self.run_repository = (
+            InMemoryRunRepository()
+            if self.storage_mode == "memory"
+            else SqliteRunRepository(self.sqlite_path)
+        )
         self.student_profile_repository = InMemoryStudentProfileRepository()
-        self.learning_event_repository = LearningEventRepository()
-        self.event_repository = InMemoryEventRepository()
-        self.task_repository = InMemoryTaskRepository()
-        self.retrieval_snapshot_repository = InMemoryRetrievalSnapshotRepository()
+        self.learning_event_repository = (
+            InMemoryLearningEventRepository()
+            if self.storage_mode == "memory"
+            else SqliteLearningEventRepository(self.sqlite_path)
+        )
+        self.event_repository = (
+            InMemoryEventRepository()
+            if self.storage_mode == "memory"
+            else SqliteRunEventRepository(self.sqlite_path)
+        )
+        self.task_repository = (
+            InMemoryTaskRepository()
+            if self.storage_mode == "memory"
+            else SqliteTaskRepository(self.sqlite_path)
+        )
+        self.retrieval_snapshot_repository = (
+            InMemoryRetrievalSnapshotRepository()
+            if self.storage_mode == "memory"
+            else SqliteRetrievalSnapshotRepository(self.sqlite_path)
+        )
         self.sse_publisher = SsePublisher()
         self.retrieval_client = RetrievalClient()
         llm_client = LlmGenerationClient.from_env() if LlmGenerationClient.is_enabled_from_env() else None
@@ -477,6 +526,10 @@ class DependencyContainer:
         self.quality_check_client = QualityCheckClient()
         self.assessment_diagnosis_client = AssessmentDiagnosisClient()
         self.learner_profile_update_service = UpdateLearnerProfileService()
+        self.run_recovery_service = RunRecoveryService(
+            run_repository=self.run_repository,
+            task_repository=self.task_repository,
+        )
         self.recompute_assessment_service = RecomputeAssessmentService(
             run_repository=self.run_repository,
             learning_event_repository=self.learning_event_repository,
@@ -507,6 +560,13 @@ class DependencyContainer:
             student_profile_repository=self.student_profile_repository,
             learner_profile_update_service=self.learner_profile_update_service,
         )
+
+    async def startup(self) -> None:
+        if self.storage_mode != "sqlite":
+            return
+        summary = self.run_recovery_service.recover()
+        for run_id in summary.resumable_run_ids:
+            await self.orchestrator.resume_run(run_id)
 
     def create_run_service(self) -> CreateRunService:
         return CreateRunService(
