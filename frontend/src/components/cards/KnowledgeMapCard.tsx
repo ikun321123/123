@@ -1,5 +1,6 @@
 import type { KnowledgeMapBody, ResourceCard } from "@/src/lib/types";
 import { buildKnowledgeMapLayout, getKnowledgeMapBody } from "@/src/lib/knowledge-map";
+import { getKnowledgeMapKindLabel } from "@/src/lib/localization";
 import styles from "@/src/components/workspace/learning-workspace.module.css";
 
 import { KnowledgeMapGraph } from "./KnowledgeMapGraph";
@@ -32,7 +33,7 @@ function renderFallback(body: Partial<KnowledgeMapBody>) {
           {body.nodes?.map((node) => (
             <div className={styles.mapNode} key={node.id}>
               <strong>{node.label}</strong>
-              <span>{node.kind}</span>
+              <span>{getKnowledgeMapKindLabel(node.kind)}</span>
             </div>
           ))}
         </div>
@@ -42,12 +43,12 @@ function renderFallback(body: Partial<KnowledgeMapBody>) {
           {body.edges?.map((edge, index) => (
             <p className={styles.paragraph} key={`${edge.from}-${edge.to}-${index}`}>
               {edge.from} {"->"} {edge.to}
-              {edge.label ? ` (${edge.label})` : ""}
+              {edge.label ? `（${edge.label}）` : ""}
             </p>
           ))}
         </div>
       ) : null}
-      {body.reading_hint ? <p className={styles.hint}>Hint: {body.reading_hint}</p> : null}
+      {body.reading_hint ? <p className={styles.hint}>提示：{body.reading_hint}</p> : null}
     </>
   );
 }

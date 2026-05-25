@@ -20,6 +20,7 @@ describe("ResourceFeedbackForm", () => {
       />,
     );
 
+    expect(screen.getByRole("option", { name: "练习题" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/资源类型/i), {
       target: { value: "practice_set" },
     });

@@ -113,6 +113,7 @@ describe("LearningWorkspace", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Practice/ }));
     expect(screen.getByText("Practice card")).toBeInTheDocument();
     expect(screen.queryByText("Foundation card")).not.toBeInTheDocument();
+    expect(screen.getByText("待开始 · 0/1 已完成")).toBeInTheDocument();
   });
 
   it("shows stage and card progress", () => {
@@ -126,9 +127,10 @@ describe("LearningWorkspace", () => {
       />,
     );
 
-    const progress = screen.getByLabelText("Learning progress");
-    expect(within(progress).getByText("Stage progress")).toBeInTheDocument();
-    expect(within(progress).getByText("Card readiness")).toBeInTheDocument();
+    const progress = screen.getByLabelText("学习进度");
+    expect(within(progress).getByText("阶段进度")).toBeInTheDocument();
+    expect(within(progress).getByText("卡片完成度")).toBeInTheDocument();
     expect(within(progress).getByText("1/2")).toBeInTheDocument();
+    expect(screen.getByText("进行中")).toBeInTheDocument();
   });
 });

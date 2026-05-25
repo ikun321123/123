@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 import type { PositionedKnowledgeMapNode, KnowledgeMapLayout } from "@/src/lib/knowledge-map";
+import { getKnowledgeMapKindLabel, getKnowledgeMapTopicLabel } from "@/src/lib/localization";
 
 import styles from "./knowledge-map-graph.module.css";
 
@@ -25,11 +26,11 @@ function getNodeCenter(node: PositionedKnowledgeMapNode) {
 }
 
 function getNodeLabelY(node: PositionedKnowledgeMapNode) {
-  return node.y + 30;
+  return node.y + 24;
 }
 
 function getNodeKindY(node: PositionedKnowledgeMapNode) {
-  return node.y + node.height - 18;
+  return node.y + node.height - 14;
 }
 
 export function KnowledgeMapGraph({
@@ -61,7 +62,7 @@ export function KnowledgeMapGraph({
     <div className={styles.graphShell}>
       <div className={styles.graphScroller}>
         <svg
-          aria-label="Knowledge map graph"
+          aria-label="知识图谱"
           className={styles.graphCanvas}
           role="img"
           viewBox={`0 0 ${layout.width} ${layout.height}`}
@@ -86,8 +87,8 @@ export function KnowledgeMapGraph({
               <text
                 className={styles.clusterLabel}
                 key={cluster.key}
-                x={firstNode ? firstNode.x : 0}
-                y={18}
+                  x={firstNode ? firstNode.x : 0}
+                  y={14}
               >
                 {cluster.label}
               </text>
@@ -176,7 +177,7 @@ export function KnowledgeMapGraph({
                   {node.label}
                 </text>
                 <text className={styles.nodeMeta} textAnchor="middle" x={center.x} y={getNodeKindY(node)}>
-                  {node.kind}
+                  {getKnowledgeMapKindLabel(node.kind)}
                 </text>
                 <title>{node.label}</title>
               </g>
@@ -188,11 +189,11 @@ export function KnowledgeMapGraph({
       <section className={styles.detailPanel}>
         {selectedNode ? (
           <>
-            <p className={styles.detailEyebrow}>Selected node</p>
+            <p className={styles.detailEyebrow}>当前节点</p>
             <h3 className={styles.detailTitle}>{selectedNode.label}</h3>
             <p className={styles.detailMeta}>
-              {selectedNode.kind} in {selectedNode.topic}
-              {selectedNode.isFocus ? " | focus node" : ""}
+              {getKnowledgeMapKindLabel(selectedNode.kind)} · {getKnowledgeMapTopicLabel(selectedNode.topic)}
+              {selectedNode.isFocus ? " · 当前重点" : ""}
             </p>
             {selectedEdges.length ? (
               <ul className={styles.detailList}>
@@ -200,17 +201,17 @@ export function KnowledgeMapGraph({
                   <li key={`${edge.from}-${edge.to}-${index}`}>
                     {layout.nodesById[edge.from]?.label ?? edge.from} {"->"}{" "}
                     {layout.nodesById[edge.to]?.label ?? edge.to}
-                    {edge.label ? ` (${edge.label})` : ""}
+                    {edge.label ? `（${edge.label}）` : ""}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className={styles.detailHint}>No connected edges for this node.</p>
+              <p className={styles.detailHint}>这个节点暂时没有相连关系。</p>
             )}
           </>
         ) : (
           <>
-            <p className={styles.detailEyebrow}>Reading hint</p>
+            <p className={styles.detailEyebrow}>阅读提示</p>
             <p className={styles.detailHint}>{readingHint}</p>
           </>
         )}

@@ -28,16 +28,16 @@ describe("ProfileChangeCompare", () => {
   it("renders the latest profile before and after changes", () => {
     render(<ProfileChangeCompare history={history} />);
 
-    expect(screen.getByText("Profile change comparison")).toBeInTheDocument();
-    expect(screen.getByText("weak_topics")).toBeInTheDocument();
-    expect(screen.getByText("tree")).toBeInTheDocument();
-    expect(screen.getByText("graph")).toBeInTheDocument();
-    expect(screen.getByText(/assessment_recomputed/)).toBeInTheDocument();
+    expect(screen.getByText("画像变化对比")).toBeInTheDocument();
+    expect(screen.getByText("薄弱主题")).toBeInTheDocument();
+    expect(screen.getByText("树")).toBeInTheDocument();
+    expect(screen.getByText("图")).toBeInTheDocument();
+    expect(screen.getByText(/评估重算/)).toBeInTheDocument();
   });
 
   it("renders an empty state when there are no changes yet", () => {
     render(<ProfileChangeCompare history={[]} />);
 
-    expect(screen.getByText(/No before and after profile changes yet/)).toBeInTheDocument();
+    expect(screen.getByText(/暂时还没有前后变化记录/)).toBeInTheDocument();
   });
 });

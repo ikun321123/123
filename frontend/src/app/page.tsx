@@ -7,6 +7,7 @@ import Link from "next/link";
 import { PageShell } from "@/src/components/layout/PageShell";
 import { CopilotSidebar } from "@/src/components/sidebar/CopilotSidebar";
 import { LearningWorkspace } from "@/src/components/workspace/LearningWorkspace";
+import { getRunStatusLabel } from "@/src/lib/localization";
 import styles from "./page.module.css";
 import {
   cancelRun,
@@ -417,7 +418,7 @@ export default function HomePage() {
           </p>
           <div className={styles.metricGrid}>
             <div className={styles.metric}>
-              <span className={styles.metricValue}>{run?.status ?? "idle"}</span>
+              <span className={styles.metricValue}>{run?.status ? getRunStatusLabel(run.status) : "空闲"}</span>
               <span className={styles.metricLabel}>任务状态</span>
             </div>
             <div className={styles.metric}>

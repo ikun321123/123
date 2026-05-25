@@ -6,22 +6,22 @@ import { ProfileRadarChart } from "./ProfileRadarChart";
 import type { LearnerProfile } from "@/src/lib/types";
 
 const learnerProfile: LearnerProfile = {
-  major_background: { value: "Computer science" },
-  learning_goal: { value: "Final exam review" },
-  knowledge_foundation: { value: "Partial mastery" },
+  major_background: { value: "computer_science" },
+  learning_goal: { value: "final-exam" },
+  knowledge_foundation: { value: "partial" },
   weak_topics: { value: ["tree", "graph"] },
-  cognitive_style: { value: "Example first" },
+  cognitive_style: { value: "example_first" },
   resource_preference: { value: ["explanation", "practice"] },
-  time_budget: { value: "7 days" },
+  time_budget: { value: "7_days" },
 };
 
 describe("ProfileRadarChart", () => {
   it("renders a graphical learner profile overview", () => {
     render(<ProfileRadarChart learnerProfile={learnerProfile} />);
 
-    expect(screen.getByRole("img", { name: "Learner profile graphical overview" })).toBeInTheDocument();
-    expect(screen.getByText("Learning goal")).toBeInTheDocument();
-    expect(screen.getByText("Weak topics")).toBeInTheDocument();
-    expect(screen.getByText("Resource fit")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "学习者画像图形总览" })).toBeInTheDocument();
+    expect(screen.getByText("学习目标")).toBeInTheDocument();
+    expect(screen.getByText("薄弱主题")).toBeInTheDocument();
+    expect(screen.getByText("资源偏好")).toBeInTheDocument();
   });
 });

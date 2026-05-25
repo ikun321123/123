@@ -39,6 +39,9 @@ describe("AssessmentPanel", () => {
 
     expect(screen.getByText(/知识掌握度/i)).toBeInTheDocument();
     expect(screen.getByText(/0.72/i)).toBeInTheDocument();
+    expect(screen.getByText(/已完成/i)).toBeInTheDocument();
+    expect(screen.getByText(/推荐资源/i)).toBeInTheDocument();
+    expect(screen.getByText(/练习题/i)).toBeInTheDocument();
     expect(screen.getByText(/学生正在进步，但图相关练习的稳定性仍然不足/i)).toBeInTheDocument();
     expect(screen.getByText(/增加一轮图相关的针对性练习/i)).toBeInTheDocument();
   });

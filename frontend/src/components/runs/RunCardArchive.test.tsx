@@ -59,10 +59,11 @@ describe("RunCardArchive", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Generated card archive" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "已生成卡片归档" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Foundation/ })).toBeInTheDocument();
     expect(screen.getByText("BFS and DFS core difference")).toBeInTheDocument();
-    expect(screen.getByText("concept_explainer")).toBeInTheDocument();
+    expect(screen.getByText("概念讲解")).toBeInTheDocument();
+    expect(screen.getByText("已完成")).toBeInTheDocument();
     expect(screen.getByText("Layer-first and path-first thinking are different.")).toBeInTheDocument();
   });
 

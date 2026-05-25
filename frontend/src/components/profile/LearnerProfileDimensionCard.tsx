@@ -1,14 +1,11 @@
 import type { LearnerProfileDimension } from "@/src/lib/types";
+import { formatProfileValue } from "@/src/lib/localization";
 
 import styles from "./learner-profile.module.css";
 
 interface LearnerProfileDimensionCardProps {
   label: string;
   dimension: LearnerProfileDimension;
-}
-
-function formatValue(value: string | string[]) {
-  return Array.isArray(value) ? value.join("、") : value;
 }
 
 export function LearnerProfileDimensionCard({
@@ -18,7 +15,7 @@ export function LearnerProfileDimensionCard({
   return (
     <article className={styles.card}>
       <p className={styles.cardLabel}>{label}</p>
-      <h2 className={styles.cardValue}>{formatValue(dimension.value)}</h2>
+      <h2 className={styles.cardValue}>{formatProfileValue(dimension.value)}</h2>
       {dimension.summary ? (
         <p className={styles.cardSummary}>{dimension.summary}</p>
       ) : null}

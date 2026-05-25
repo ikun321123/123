@@ -38,16 +38,16 @@ describe("knowledge map body typing", () => {
   it("recognizes a valid knowledge map body", () => {
     const body: KnowledgeMapBody = {
       body_type: "knowledge_map_body",
-      map_title: "Traversal relationships",
+      map_title: "遍历关系",
       map_mode: "concept_graph",
-      nodes: [{ id: "tree-basic", label: "Tree Structure", kind: "concept" }],
+      nodes: [{ id: "tree-basic", label: "树结构", kind: "concept" }],
       edges: [],
       focus_nodes: ["tree-basic"],
-      reading_hint: "Follow the structure first.",
+      reading_hint: "先看结构。",
     };
 
     expect(isKnowledgeMapBody(body)).toBe(true);
-    expect(getKnowledgeMapBody(body)?.map_title).toBe("Traversal relationships");
+    expect(getKnowledgeMapBody(body)?.map_title).toBe("遍历关系");
   });
 
   it("rejects bodies missing required graph arrays", () => {
@@ -174,8 +174,8 @@ describe("knowledge map layout", () => {
   it("returns stable positioned nodes and exact edge paths", () => {
     const layout = buildKnowledgeMapLayout(body);
 
-    expect(layout.width).toBe(928);
-    expect(layout.height).toBe(220);
+    expect(layout.width).toBe(672);
+    expect(layout.height).toBe(164);
     expect(layout.clusters.map((cluster) => cluster.key)).toEqual([
       "tree",
       "graph",
@@ -184,37 +184,37 @@ describe("knowledge map layout", () => {
     ]);
     expect(layout.nodesById["tree-basic"]).toMatchObject({
       topic: "tree",
-      x: 28,
-      y: 28,
-      width: 176,
-      height: 72,
+      x: 20,
+      y: 20,
+      width: 140,
+      height: 56,
       isFocus: true,
     });
     expect(layout.nodesById["tree-preorder"]).toMatchObject({
       topic: "tree",
-      x: 28,
-      y: 120,
+      x: 20,
+      y: 88,
     });
     expect(layout.nodesById["graph-repr"]).toMatchObject({
       topic: "graph",
-      x: 260,
-      y: 28,
+      x: 184,
+      y: 20,
       isFocus: true,
     });
     expect(layout.nodesById["graph-bfs"]).toMatchObject({
       topic: "graph",
-      x: 260,
-      y: 120,
+      x: 184,
+      y: 88,
       isFocus: false,
     });
     expect(layout.edges[0].path).toBe(
-      "M 116 100 C 116 110, 116 110, 116 120",
+      "M 90 76 C 90 82, 90 82, 90 88",
     );
     expect(layout.edges[1].path).toBe(
-      "M 348 100 C 348 110, 348 110, 348 120",
+      "M 254 76 C 254 82, 254 82, 254 88",
     );
     expect(layout.edges[2].path).toBe(
-      "M 580 100 C 580 110, 580 110, 580 120",
+      "M 418 76 C 418 82, 418 82, 418 88",
     );
   });
 
@@ -226,7 +226,7 @@ describe("knowledge map layout", () => {
 
     expect(crossClusterLayout.edges).toHaveLength(1);
     expect(crossClusterLayout.edges[0].path).toBe(
-      "M 204 64 C 232 64, 232 64, 260 64",
+      "M 160 48 C 172 48, 172 48, 184 48",
     );
   });
 
@@ -237,7 +237,7 @@ describe("knowledge map layout", () => {
     });
 
     expect(upwardLayout.edges[0].path).toBe(
-      "M 116 120 C 116 110, 116 110, 116 100",
+      "M 90 88 C 90 82, 90 82, 90 76",
     );
   });
 
@@ -248,7 +248,7 @@ describe("knowledge map layout", () => {
     });
 
     expect(reverseLayout.edges[0].path).toBe(
-      "M 260 64 C 232 64, 232 64, 204 64",
+      "M 184 48 C 172 48, 172 48, 160 48",
     );
   });
 });

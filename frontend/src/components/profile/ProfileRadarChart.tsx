@@ -1,4 +1,5 @@
 import type { LearnerProfile, LearnerProfileDimension } from "@/src/lib/types";
+import { getProfileFieldLabel } from "@/src/lib/localization";
 import styles from "./learner-profile.module.css";
 
 interface ProfileRadarChartProps {
@@ -6,12 +7,12 @@ interface ProfileRadarChartProps {
 }
 
 const PROFILE_AXES: Array<{ key: keyof LearnerProfile; label: string }> = [
-  { key: "learning_goal", label: "Learning goal" },
-  { key: "knowledge_foundation", label: "Knowledge base" },
-  { key: "weak_topics", label: "Weak topics" },
-  { key: "cognitive_style", label: "Cognitive style" },
-  { key: "resource_preference", label: "Resource fit" },
-  { key: "time_budget", label: "Time budget" },
+  { key: "learning_goal", label: "学习目标" },
+  { key: "knowledge_foundation", label: "知识基础" },
+  { key: "weak_topics", label: "薄弱主题" },
+  { key: "cognitive_style", label: "认知风格" },
+  { key: "resource_preference", label: "资源匹配" },
+  { key: "time_budget", label: "时间预算" },
 ];
 
 function scoreDimension(dimension: LearnerProfile[keyof LearnerProfile]): number {
@@ -49,14 +50,14 @@ export function ProfileRadarChart({ learnerProfile }: ProfileRadarChartProps) {
   return (
     <section className={styles.profileGraphShell} aria-labelledby="profile-graph-title">
       <div>
-        <p className={styles.graphEyebrow}>Evidence shape</p>
+        <p className={styles.graphEyebrow}>画像概览</p>
         <h2 id="profile-graph-title" className={styles.graphTitle}>
-          Learner profile graphical overview
+          学习者画像图形总览
         </h2>
       </div>
       <div className={styles.profileGraphLayout}>
         <svg
-          aria-label="Learner profile graphical overview"
+          aria-label="学习者画像图形总览"
           className={styles.profileRadar}
           role="img"
           viewBox="0 0 200 200"
@@ -74,7 +75,7 @@ export function ProfileRadarChart({ learnerProfile }: ProfileRadarChartProps) {
         <div className={styles.profileGraphLegend}>
           {axisScores.map((axis) => (
             <div className={styles.graphMetric} key={axis.key}>
-              <span>{axis.label}</span>
+              <span>{getProfileFieldLabel(axis.key)}</span>
               <strong>{axis.score}</strong>
             </div>
           ))}

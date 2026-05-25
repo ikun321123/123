@@ -3,6 +3,7 @@ import type {
   LearnerProfile,
   ResourceFeedbackPayload,
 } from "@/src/lib/types";
+import { getLearningRiskLabel } from "@/src/lib/localization";
 
 import { AssessmentPanel } from "./AssessmentPanel";
 import { LearnerProfileDimensionCard } from "./LearnerProfileDimensionCard";
@@ -95,7 +96,7 @@ export function LearnerProfilePage({
         </div>
         <div className={styles.statTile}>
           <span>风险等级</span>
-          <strong>{assessment?.learning_risk_level ?? "待生成"}</strong>
+          <strong>{getLearningRiskLabel(assessment?.learning_risk_level)}</strong>
         </div>
       </div>
 

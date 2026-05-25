@@ -24,8 +24,8 @@ describe("ProfileHistoryList", () => {
       />,
     );
 
-    expect(screen.getByText(/followup/i)).toBeInTheDocument();
-    expect(screen.getByText(/resource_preference/i)).toBeInTheDocument();
-    expect(screen.getByText(/explanation -> code-demo/i)).toBeInTheDocument();
+    expect(screen.getByText(/追问更新/i)).toBeInTheDocument();
+    expect(screen.getByText(/资源偏好/i)).toBeInTheDocument();
+    expect(screen.getByText(/讲解型内容 -> 代码示例/i)).toBeInTheDocument();
   });
 });

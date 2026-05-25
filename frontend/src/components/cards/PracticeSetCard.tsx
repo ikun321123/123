@@ -20,9 +20,9 @@ export function PracticeSetCard({ card, onSubmitAttempt }: PracticeSetCardProps)
         <div className={styles.questionList}>
           {body.questions.map((question, index) => (
             <div className={styles.questionItem} key={`${card.card_id}-${index}`}>
-              <strong>Question {index + 1}</strong>
+              <strong>题目 {index + 1}</strong>
               <p className={styles.paragraph}>{question.prompt}</p>
-              {question.hint ? <p className={styles.hint}>Hint: {question.hint}</p> : null}
+              {question.hint ? <p className={styles.hint}>提示：{question.hint}</p> : null}
               {onSubmitAttempt && question.prompt ? (
                 <PracticeAttemptForm
                   cardId={card.card_id}

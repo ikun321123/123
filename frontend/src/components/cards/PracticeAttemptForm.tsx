@@ -54,7 +54,7 @@ export function PracticeAttemptForm({
   return (
     <form className={styles.actionShell} onSubmit={handleSubmit}>
       <label className={styles.hint} htmlFor={`${cardId}-${questionId}`}>
-        Your answer
+        你的答案
       </label>
       <textarea
         className={styles.bodyPreview}
@@ -64,7 +64,7 @@ export function PracticeAttemptForm({
         value={answer}
       />
       <button className={styles.actionButton} disabled={isSubmitting || !answer.trim()} type="submit">
-        <span>{isSubmitting ? "Submitting..." : "Submit answer"}</span>
+        <span>{isSubmitting ? "提交中..." : "提交答案"}</span>
       </button>
     </form>
   );

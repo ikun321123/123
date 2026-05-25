@@ -24,12 +24,12 @@ describe("PracticeAttemptForm", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText(/your answer/i), {
+    fireEvent.change(screen.getByLabelText("你的答案"), {
       target: { value: "BFS" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /submit answer/i }));
+    fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
 
-    expect(screen.getByRole("button", { name: /submitting/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "提交中..." })).toBeDisabled();
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith({

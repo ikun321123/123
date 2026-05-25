@@ -1,4 +1,5 @@
 import type { AssessmentSummary } from "@/src/lib/types";
+import { getCardTypeLabel, getDiagnosisStatusLabel, getLearningRiskLabel } from "@/src/lib/localization";
 
 import { AssessmentAdjustmentList } from "./AssessmentAdjustmentList";
 import { AssessmentMetricCard } from "./AssessmentMetricCard";
@@ -38,8 +39,8 @@ export function AssessmentPanel({ assessment }: AssessmentPanelProps) {
       <div className={styles.metricGrid}>
         <AssessmentMetricCard label="知识掌握度" value={formatMetric(assessment.knowledge_mastery)} />
         <AssessmentMetricCard label="资源匹配度" value={formatMetric(assessment.resource_fit_score)} />
-        <AssessmentMetricCard label="学习风险" value={assessment.learning_risk_level ?? "暂无"} />
-        <AssessmentMetricCard label="诊断状态" value={assessment.diagnosis_status ?? "暂无"} />
+        <AssessmentMetricCard label="学习风险" value={getLearningRiskLabel(assessment.learning_risk_level)} />
+        <AssessmentMetricCard label="诊断状态" value={getDiagnosisStatusLabel(assessment.diagnosis_status)} />
       </div>
 
       {assessment.diagnosis_status === "pending" ? (
@@ -57,6 +58,15 @@ export function AssessmentPanel({ assessment }: AssessmentPanelProps) {
         <p className={styles.historyTitle}>调整建议</p>
         <AssessmentAdjustmentList adjustments={assessment.recommended_plan_adjustments} />
       </div>
+
+      {assessment.recommended_resource_types.length ? (
+        <div className={styles.assessmentBlock}>
+          <p className={styles.historyTitle}>推荐资源</p>
+          <p className={styles.emptyText}>
+            {assessment.recommended_resource_types.map((type) => getCardTypeLabel(type as never)).join("、")}
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -56,11 +56,13 @@ class TaskQueue:
     async def run_until_idle(self) -> None:
         while True:
             self._finalize_blocked_tasks()
+            self._finalize_exhausted_tasks()
             await self._dispatch_ready_tasks()
             async with self._lock:
                 running = list(self._running.values())
             if not running:
                 self._finalize_blocked_tasks()
+                self._finalize_exhausted_tasks()
                 if not await self._has_pending_tasks():
                     return
                 await asyncio.sleep(0)
@@ -137,7 +139,7 @@ class TaskQueue:
 
     async def _has_pending_tasks(self) -> bool:
         return any(
-            task.status == "queued"
+            task.status == "queued" and task.attempt < task.max_attempts
             for run_id in self._all_run_ids()
             for task in self._task_repository.list_by_run(run_id)
         )
@@ -159,6 +161,19 @@ class TaskQueue:
                     }
                     self._task_repository.save(task)
                     changed = True
+
+    def _finalize_exhausted_tasks(self) -> None:
+        for run_id in self._all_run_ids():
+            for task in self._task_repository.list_by_run(run_id):
+                if task.status != "queued":
+                    continue
+                if task.attempt < task.max_attempts:
+                    continue
+                task.status = "timed_out" if self._deadline_expired(task) else "failed"
+                task.error = {
+                    "message": "Task exhausted all retry attempts and can no longer be resumed."
+                }
+                self._task_repository.save(task)
 
     def _all_run_ids(self) -> list[str]:
         return [run["run_id"] for run in self._run_repository.list_all()]

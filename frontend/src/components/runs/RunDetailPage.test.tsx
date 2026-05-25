@@ -44,7 +44,7 @@ describe("RunDetailPage", () => {
     );
 
     expect(screen.getByText("run_123")).toBeInTheDocument();
-    expect(screen.getByText(/状态：completed/i)).toBeInTheDocument();
+    expect(screen.getByText("状态：已完成")).toBeInTheDocument();
     expect(screen.getByText(/阶段：stage_3_output/i)).toBeInTheDocument();
     expect(screen.getByText("run_completed")).toBeInTheDocument();
     expect(screen.getByText(/planning_task/i)).toBeInTheDocument();
@@ -115,5 +115,22 @@ describe("RunDetailPage", () => {
       "href",
       "/runs/run_links_001/profile",
     );
+  });
+  it("renders a graceful fallback when run detail data is unavailable", () => {
+    render(
+      <RunDetailPage
+        run={null}
+        runId="run_missing_001"
+        events={[]}
+        tasks={[]}
+        errorMessage="Get run snapshot failed: 503"
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "任务详情暂时不可用" })).toBeInTheDocument();
+    expect(screen.getByText("run_missing_001")).toBeInTheDocument();
+    expect(screen.getByText(/Get run snapshot failed: 503/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "返回学习工作台" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "查看运行历史" })).toHaveAttribute("href", "/runs");
   });
 });

@@ -1,13 +1,10 @@
 import type { StudentProfileHistoryEntry } from "@/src/lib/types";
+import { formatProfileValue, getProfileFieldLabel, getProfileSourceLabel } from "@/src/lib/localization";
 
 import styles from "./learner-profile.module.css";
 
 interface ProfileHistoryListProps {
   history: StudentProfileHistoryEntry[];
-}
-
-function formatValue(value: string | string[]) {
-  return Array.isArray(value) ? value.join("、") : value;
 }
 
 export function ProfileHistoryList({ history }: ProfileHistoryListProps) {
@@ -20,12 +17,12 @@ export function ProfileHistoryList({ history }: ProfileHistoryListProps) {
       {history.map((entry) => (
         <article className={styles.historyItem} key={`${entry.updated_at}-${entry.source}`}>
           <p className={styles.historyMeta}>
-            {entry.source} · {entry.updated_at}
+            {getProfileSourceLabel(entry.source)} · {entry.updated_at}
           </p>
           {entry.changes?.length ? (
             entry.changes.map((change) => (
               <p className={styles.historyText} key={`${entry.updated_at}-${change.field}`}>
-                {change.field}：{formatValue(change.previous_value)} {"->"} {formatValue(change.next_value)}
+                {getProfileFieldLabel(change.field)}：{formatProfileValue(change.previous_value)} {"->"} {formatProfileValue(change.next_value)}
               </p>
             ))
           ) : (

@@ -7,9 +7,10 @@ import styles from "./run-history.module.css";
 
 interface RunHistoryPageProps {
   runs: RunSummary[];
+  errorMessage?: string;
 }
 
-export function RunHistoryPage({ runs }: RunHistoryPageProps) {
+export function RunHistoryPage({ runs, errorMessage }: RunHistoryPageProps) {
   return (
     <main className={styles.shell}>
       <header className={styles.hero}>
@@ -20,6 +21,15 @@ export function RunHistoryPage({ runs }: RunHistoryPageProps) {
           编排任务进度以及对应的学习者画像证据。
         </p>
       </header>
+      {errorMessage ? (
+        <section className={styles.errorState} aria-live="polite">
+          <h2 className={styles.errorTitle}>Run history is temporarily unavailable</h2>
+          <p className={styles.errorText}>{errorMessage}</p>
+          <p className={styles.errorText}>
+            The frontend demo can continue. Once the backend API is back, persisted run records will load here again.
+          </p>
+        </section>
+      ) : null}
       <RunHistoryList runs={runs} />
       <div className={styles.footerLink}>
         <Link href="/">返回学习工作台</Link>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { LearningPathStage, ResourceCard } from "@/src/lib/types";
+import { getCardStatusLabel, getCardTypeLabel } from "@/src/lib/localization";
 import styles from "./run-detail.module.css";
 
 interface RunCardArchiveProps {
@@ -35,7 +36,7 @@ function summarizeCardBody(card: ResourceCard): string {
     return body.scenario;
   }
 
-  return card.subtitle || "This card keeps the structured content generated for this learning run.";
+  return card.subtitle || "这张卡片保留了本次学习任务生成的结构化内容。";
 }
 
 function countReadyCards(cards: ResourceCard[]): number {
@@ -52,16 +53,16 @@ export function RunCardArchive({ cardsByStage, currentStage, stages }: RunCardAr
     <section className={styles.panel} aria-labelledby="card-archive-heading">
       <div className={styles.panelHeader}>
         <div>
-          <p className={styles.panelKicker}>Run evidence</p>
+          <p className={styles.panelKicker}>运行记录</p>
           <h2 id="card-archive-heading" className={styles.panelTitle}>
-            Generated card archive
+            已生成卡片归档
           </h2>
         </div>
-        <span className={styles.cardCount}>{selectedCards.length} cards</span>
+        <span className={styles.cardCount}>{selectedCards.length} 张卡片</span>
       </div>
 
       {stageIds.length ? (
-        <div className={styles.stageTabs} role="tablist" aria-label="Learning stages">
+        <div className={styles.stageTabs} role="tablist" aria-label="学习阶段">
           {stageIds.map((stageId) => {
             const cards = cardsByStage[stageId] ?? [];
             const isSelected = selectedStage === stageId;
@@ -77,7 +78,7 @@ export function RunCardArchive({ cardsByStage, currentStage, stages }: RunCardAr
               >
                 <span>{getStageLabel(stageId, stages)}</span>
                 <small>
-                  {countReadyCards(cards)}/{cards.length} ready
+                  {countReadyCards(cards)}/{cards.length} 已完成
                 </small>
               </button>
             );
@@ -90,8 +91,8 @@ export function RunCardArchive({ cardsByStage, currentStage, stages }: RunCardAr
           {selectedCards.map((card) => (
             <article className={styles.cardArchiveItem} key={card.card_id}>
               <div className={styles.cardArchiveMeta}>
-                <span>{card.card_type}</span>
-                <span>{card.status}</span>
+                <span>{getCardTypeLabel(card.card_type)}</span>
+                <span>{getCardStatusLabel(card.status)}</span>
               </div>
               <h3>{card.title}</h3>
               <p>{summarizeCardBody(card)}</p>
@@ -106,7 +107,7 @@ export function RunCardArchive({ cardsByStage, currentStage, stages }: RunCardAr
           ))}
         </div>
       ) : (
-        <p className={styles.muted}>No generated cards have been recorded for this stage yet.</p>
+        <p className={styles.muted}>这个阶段暂时还没有生成卡片。</p>
       )}
     </section>
   );

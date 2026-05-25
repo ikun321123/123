@@ -10,6 +10,7 @@ import { LearningPathCard } from "@/src/components/cards/LearningPathCard";
 import { MediaAssetCard } from "@/src/components/cards/MediaAssetCard";
 import { PracticeSetCard } from "@/src/components/cards/PracticeSetCard";
 import { ProjectBriefCard } from "@/src/components/cards/ProjectBriefCard";
+import { getCardStatusLabel, getRunStatusLabel, getStageStatusLabel } from "@/src/lib/localization";
 import type {
   CardAction,
   CardActionHandler,
@@ -302,7 +303,7 @@ export function LearningWorkspace({
                 type="button"
               >
                 <span>{action.label}</span>
-                <span className={styles.actionMeta}>{isPending ? "处理中..." : action.kind}</span>
+                <span className={styles.actionMeta}>{isPending ? "处理中..." : "可执行操作"}</span>
               </button>
             );
           })}
@@ -325,7 +326,7 @@ export function LearningWorkspace({
               type="button"
             >
               <span>重试</span>
-              <span className={styles.actionMeta}>retry</span>
+              <span className={styles.actionMeta}>重新生成</span>
             </button>
           ) : null}
         </div>
@@ -372,7 +373,7 @@ export function LearningWorkspace({
           </p>
         </div>
         <div className={styles.statusPanel}>
-          <span className={styles.badge}>{run?.status || "空闲"}</span>
+          <span className={styles.badge}>{run ? getRunStatusLabel(run.status) : "空闲"}</span>
           <span className={styles.streamState}>{streamState}</span>
         </div>
       </header>
@@ -386,10 +387,10 @@ export function LearningWorkspace({
         ))}
       </section>
 
-      <section className={styles.progressPanel} aria-label="Learning progress">
+      <section className={styles.progressPanel} aria-label="学习进度">
         <div className={styles.progressItem}>
           <div className={styles.progressRow}>
-            <span>Stage progress</span>
+            <span>阶段进度</span>
             <strong>{stageProgress}%</strong>
           </div>
           <div className={styles.progressTrack} aria-hidden="true">
@@ -398,7 +399,7 @@ export function LearningWorkspace({
         </div>
         <div className={styles.progressItem}>
           <div className={styles.progressRow}>
-            <span>Card readiness</span>
+            <span>卡片完成度</span>
             <strong>{readyCards}/{totalCards}</strong>
           </div>
           <div className={styles.progressTrack} aria-hidden="true">
@@ -421,7 +422,7 @@ export function LearningWorkspace({
 
       <section className={styles.overviewCard}>
         <h3 className={styles.sectionTitle}>学习阶段</h3>
-        <div className={styles.stageTabs} role="tablist" aria-label="Learning stages">
+        <div className={styles.stageTabs} role="tablist" aria-label="学习阶段">
           {path?.stages?.length ? (
             path.stages.map((stage) => {
               const cards = run?.cards_by_stage?.[stage.stage_id] ?? [];
@@ -440,7 +441,7 @@ export function LearningWorkspace({
                   <strong>{stage.label}</strong>
                   <span>{stage.goal}</span>
                   <em>
-                    {stage.status} · {readyInStage}/{cards.length} ready
+                    {getStageStatusLabel(stage.status)} · {readyInStage}/{cards.length} 已完成
                   </em>
                 </button>
               );

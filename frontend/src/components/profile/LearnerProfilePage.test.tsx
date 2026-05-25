@@ -7,31 +7,31 @@ import type { AssessmentSummary, LearnerProfile } from "@/src/lib/types";
 
 const learnerProfile: LearnerProfile = {
   major_background: {
-    value: "计算机科学与技术",
+    value: "computer_science",
     summary: "该学生具备较强的计算机专业背景。",
   },
   learning_goal: {
-    value: "期末复习",
+    value: "final-exam",
     summary: "当前阶段目标是完成期末复习准备。",
   },
   knowledge_foundation: {
-    value: "部分掌握",
+    value: "partial",
     summary: "核心概念有印象，但在考试压力下不够稳定。",
   },
   weak_topics: {
-    value: ["树", "图"],
+    value: ["tree", "graph"],
     summary: "树和图是当前最主要的薄弱点。",
   },
   cognitive_style: {
-    value: "先例子后抽象",
+    value: "example_first",
     summary: "更适合先看例子，再理解抽象概念。",
   },
   resource_preference: {
-    value: ["讲解", "代码示例"],
+    value: ["explanation", "code-demo"],
     summary: "更偏好文字讲解和代码示例。",
   },
   time_budget: {
-    value: "7 天",
+    value: "7_days",
     summary: "当前希望在一周内完成复习。",
   },
   last_updated_at: "2026-05-22T09:00:00Z",
@@ -76,16 +76,17 @@ describe("LearnerProfilePage", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: /学习者画像/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "学习者画像" })).toBeInTheDocument();
     expect(screen.getByText(/动态学习档案/i)).toBeInTheDocument();
     expect(screen.getByText(/反馈更新次数/i)).toBeInTheDocument();
     expect(screen.getByText(/run_profile_001/i)).toBeInTheDocument();
-    expect(screen.getByText(/计算机科学与技术/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "计算机专业" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "期末复习" })).toBeInTheDocument();
     expect(screen.getByText(/部分掌握/i)).toBeInTheDocument();
     expect(screen.getByText(/树、图/i)).toBeInTheDocument();
-    expect(screen.getByText(/先例子后抽象/i)).toBeInTheDocument();
-    expect(screen.getByText(/讲解、代码示例/i)).toBeInTheDocument();
+    expect(screen.getByText(/示例优先/i)).toBeInTheDocument();
+    expect(screen.getByText(/讲解型内容、代码示例/i)).toBeInTheDocument();
+    expect(screen.getByText(/7 天/i)).toBeInTheDocument();
   });
 
   it("shows a friendly empty state when no profile is available", () => {

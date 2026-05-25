@@ -341,6 +341,36 @@ class TestTaskQueue(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(blocked_task.status, "failed")
         self.assertEqual(worker.started, [])
 
+    async def test_exhausted_queued_task_is_finalized_so_drain_can_finish(self) -> None:
+        worker = _FakeWorker()
+        task_repository = InMemoryTaskRepository(
+            [
+                _make_task(
+                    "exhausted_task",
+                    "run_1",
+                    task_type="generate_core_card_task",
+                    status="queued",
+                    attempt=1,
+                    max_attempts=1,
+                ),
+            ]
+        )
+        run_repository = InMemoryRunRepository([_make_run("run_1")])
+        queue = TaskQueue(
+            task_repository=task_repository,
+            run_repository=run_repository,
+            worker=worker,
+            max_concurrency=1,
+        )
+
+        await asyncio.wait_for(queue.run_until_idle(), timeout=0.5)
+
+        exhausted_task = task_repository.get("exhausted_task")
+        self.assertIsNotNone(exhausted_task)
+        assert exhausted_task is not None
+        self.assertEqual(exhausted_task.status, "failed")
+        self.assertEqual(worker.started, [])
+
     async def test_runtime_orchestrator_path_dispatches_through_task_queue(self) -> None:
         container = DependencyContainer(storage_mode="memory")
         executed: list[str] = []

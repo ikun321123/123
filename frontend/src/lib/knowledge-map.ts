@@ -39,12 +39,12 @@ export interface KnowledgeMapLayout {
   edges: PositionedKnowledgeMapEdge[];
 }
 
-const NODE_WIDTH = 176;
-const NODE_HEIGHT = 72;
-const CLUSTER_GAP = 56;
-const NODE_GAP = 20;
-const PADDING_X = 28;
-const PADDING_Y = 28;
+const NODE_WIDTH = 140;
+const NODE_HEIGHT = 56;
+const CLUSTER_GAP = 24;
+const NODE_GAP = 12;
+const PADDING_X = 20;
+const PADDING_Y = 20;
 
 const TOPIC_ORDER: readonly TopicKey[] = ["tree", "graph", "sorting", "other"];
 
@@ -140,13 +140,13 @@ function inferTopicKey(nodeId: string): TopicKey {
 function getTopicLabel(topic: TopicKey): string {
   switch (topic) {
     case "tree":
-      return "Tree";
+      return "树";
     case "graph":
-      return "Graph";
+      return "图";
     case "sorting":
-      return "Sorting";
+      return "排序";
     default:
-      return "Other";
+      return "其他";
   }
 }
 
@@ -181,7 +181,7 @@ function buildEdgePath(
     const sourceIsAboveTarget = source.y < target.y;
     const startY = sourceIsAboveTarget ? source.y + source.height : source.y;
     const endY = sourceIsAboveTarget ? target.y : target.y + target.height;
-    const deltaY = Math.max(10, Math.abs(endY - startY) / 2);
+    const deltaY = Math.max(6, Math.abs(endY - startY) / 2);
 
     if (sourceIsAboveTarget) {
       return `M ${centerX} ${startY} C ${centerX} ${startY + deltaY}, ${centerX} ${endY - deltaY}, ${centerX} ${endY}`;
@@ -195,7 +195,7 @@ function buildEdgePath(
   const startY = source.y + source.height / 2;
   const endX = sourceIsLeftOfTarget ? target.x : target.x + target.width;
   const endY = target.y + target.height / 2;
-  const deltaX = Math.max(24, Math.abs(endX - startX) / 2);
+  const deltaX = Math.max(12, Math.abs(endX - startX) / 2);
 
   if (sourceIsLeftOfTarget) {
     return `M ${startX} ${startY} C ${startX + deltaX} ${startY}, ${endX - deltaX} ${endY}, ${endX} ${endY}`;

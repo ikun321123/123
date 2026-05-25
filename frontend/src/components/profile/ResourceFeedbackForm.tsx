@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { getCardTypeLabel } from "@/src/lib/localization";
 import type { ResourceFeedbackPayload } from "@/src/lib/types";
 import styles from "./learner-profile.module.css";
 
@@ -44,10 +45,10 @@ export function ResourceFeedbackForm({ onSubmit }: ResourceFeedbackFormProps) {
       <label className={styles.meta}>
         资源类型
         <select value={resourceType} onChange={(event) => setResourceType(event.currentTarget.value)}>
-          <option value="concept_explainer">concept_explainer</option>
-          <option value="practice_set">practice_set</option>
-          <option value="knowledge_map">knowledge_map</option>
-          <option value="code_demo">code_demo</option>
+          <option value="concept_explainer">{getCardTypeLabel("concept_explainer")}</option>
+          <option value="practice_set">{getCardTypeLabel("practice_set")}</option>
+          <option value="knowledge_map">{getCardTypeLabel("knowledge_map")}</option>
+          <option value="code_demo">{getCardTypeLabel("code_demo")}</option>
         </select>
       </label>
 
