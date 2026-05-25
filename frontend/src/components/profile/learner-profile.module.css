@@ -91,11 +91,146 @@
 
 .card,
 .emptyState,
-.historyShell {
+.historyShell,
+.profileGraphShell,
+.changeCompareShell {
   border: 1px solid rgba(24, 35, 51, 0.1);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.9);
   box-shadow: 0 14px 40px rgba(24, 35, 51, 0.08);
+}
+
+.profileGraphShell,
+.changeCompareShell {
+  padding: 24px;
+}
+
+.graphEyebrow {
+  margin: 0 0 6px;
+  color: #8a4d1f;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.graphTitle {
+  margin: 0;
+  color: #182333;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.profileGraphLayout {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.profileRadar {
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 1;
+}
+
+.radarGrid {
+  fill: rgba(93, 184, 166, 0.08);
+  stroke: rgba(24, 35, 51, 0.16);
+  stroke-width: 1;
+}
+
+.radarAxis {
+  stroke: rgba(24, 35, 51, 0.16);
+  stroke-width: 1;
+}
+
+.radarShape {
+  fill: rgba(93, 184, 166, 0.28);
+  stroke: #2f8f7f;
+  stroke-width: 2;
+}
+
+.radarPoint {
+  fill: #8a4d1f;
+}
+
+.profileGraphLegend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.graphMetric {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid rgba(24, 35, 51, 0.08);
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 12px;
+}
+
+.graphMetric span,
+.changeColumns span {
+  color: #4e5d73;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.graphMetric strong {
+  color: #182333;
+  font-family: var(--font-code);
+  font-size: 22px;
+}
+
+.changeGrid {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.changeCard {
+  display: grid;
+  gap: 12px;
+  border: 1px solid rgba(24, 35, 51, 0.08);
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 16px;
+}
+
+.changeField {
+  margin: 0;
+  color: #182333;
+  font-family: var(--font-code);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.changeColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.changeColumns div {
+  display: grid;
+  gap: 6px;
+  border-radius: 8px;
+  background: #f6f3ed;
+  padding: 12px;
+}
+
+.changeColumns strong {
+  color: #182333;
+  font-size: 17px;
+  line-height: 1.35;
+  word-break: break-word;
 }
 
 .card {
@@ -239,6 +374,12 @@
   }
 
   .dossierStats {
+    grid-template-columns: 1fr;
+  }
+
+  .profileGraphLayout,
+  .profileGraphLegend,
+  .changeColumns {
     grid-template-columns: 1fr;
   }
 }

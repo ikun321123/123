@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CodeDemoCard } from "@/src/components/cards/CodeDemoCard";
 import { ConceptExplainerCard } from "@/src/components/cards/ConceptExplainerCard";
@@ -128,6 +128,14 @@ export function LearningWorkspace({
   const [actionStates, setActionStates] = useState<Record<string, CardActionState>>({});
 
   const path = run?.learning_path;
+  const availableStages = path?.stages ?? [];
+  const initialStageId = run?.current_stage ?? availableStages[0]?.stage_id ?? null;
+  const [selectedStageId, setSelectedStageId] = useState<string | null>(initialStageId);
+
+  useEffect(() => {
+    setSelectedStageId(run?.current_stage ?? availableStages[0]?.stage_id ?? null);
+  }, [availableStages, run?.current_stage, run?.run_id]);
+
   const currentStageLabel =
     path?.stages?.find((stage) => stage.stage_id === run?.current_stage)?.label ?? run?.current_stage ?? "尚未开始";
   const currentStageId = run?.current_stage ?? null;
@@ -146,13 +154,24 @@ export function LearningWorkspace({
     { label: "资源", value: `${readyCards}/${totalCards}` },
     { label: "评估", value: run?.assessment_summary?.diagnosis_status ?? "待生成" },
   ];
-  const stageSlotMap = currentStageId ? (run?.stage_slots?.[currentStageId] ?? {}) : {};
+  const selectedStageCards = selectedStageId
+    ? (run?.cards_by_stage?.[selectedStageId] ?? [])
+    : currentStageCards;
+  const selectedStageLabel =
+    availableStages.find((stage) => stage.stage_id === selectedStageId)?.label ?? selectedStageId ?? currentStageLabel;
+  const currentStageIndex = availableStages.findIndex((stage) => stage.stage_id === run?.current_stage);
+  const stageProgress =
+    availableStages.length && currentStageIndex >= 0
+      ? Math.round(((currentStageIndex + 1) / availableStages.length) * 100)
+      : 0;
+  const cardProgress = totalCards ? Math.round((readyCards / totalCards) * 100) : 0;
+  const stageSlotMap = selectedStageId ? (run?.stage_slots?.[selectedStageId] ?? {}) : {};
   const stageSlotOrder = Object.values(stageSlotMap);
-  const stageCards = sortCardsBySlotOrder(currentStageCards, stageSlotOrder);
+  const stageCards = sortCardsBySlotOrder(selectedStageCards, stageSlotOrder);
   const failureMessage =
     run?.failure?.message ?? run?.sidebar_summary?.failure?.message ?? "该卡片位置在内容返回前就已失败。";
   const stableStageCards =
-    run && currentStageId && stageSlotOrder.length
+    run && selectedStageId && stageSlotOrder.length
       ? stageSlotOrder.map((slotKey) => {
           const existingCard = stageCards.find((card) => card.slot_key === slotKey);
           if (existingCard) {
@@ -165,7 +184,7 @@ export function LearningWorkspace({
             return null;
           }
 
-          return buildFailedPlaceholderCard(run, currentStageId, cardType, slotKey, {
+          return buildFailedPlaceholderCard(run, selectedStageId, cardType, slotKey, {
             code: "slot_unavailable",
             message: failureMessage,
             recover_hint: "待生成问题修复后，可在这里重新发起刷新。",
@@ -367,6 +386,27 @@ export function LearningWorkspace({
         ))}
       </section>
 
+      <section className={styles.progressPanel} aria-label="Learning progress">
+        <div className={styles.progressItem}>
+          <div className={styles.progressRow}>
+            <span>Stage progress</span>
+            <strong>{stageProgress}%</strong>
+          </div>
+          <div className={styles.progressTrack} aria-hidden="true">
+            <span style={{ width: `${stageProgress}%` }} />
+          </div>
+        </div>
+        <div className={styles.progressItem}>
+          <div className={styles.progressRow}>
+            <span>Card readiness</span>
+            <strong>{readyCards}/{totalCards}</strong>
+          </div>
+          <div className={styles.progressTrack} aria-hidden="true">
+            <span style={{ width: `${cardProgress}%` }} />
+          </div>
+        </div>
+      </section>
+
       <section className={styles.overviewCard}>
         <h3 className={styles.sectionTitle}>任务概览</h3>
         <p className={styles.text}>
@@ -381,15 +421,30 @@ export function LearningWorkspace({
 
       <section className={styles.overviewCard}>
         <h3 className={styles.sectionTitle}>学习阶段</h3>
-        <div className={styles.stageList}>
+        <div className={styles.stageTabs} role="tablist" aria-label="Learning stages">
           {path?.stages?.length ? (
-            path.stages.map((stage) => (
-              <div className={styles.stageItem} key={stage.stage_id}>
-                <strong>{stage.label}</strong>
-                <span>{stage.goal}</span>
-                <em>{stage.status}</em>
-              </div>
-            ))
+            path.stages.map((stage) => {
+              const cards = run?.cards_by_stage?.[stage.stage_id] ?? [];
+              const readyInStage = cards.filter((card) => card.status === "ready").length;
+              const isSelected = selectedStageId === stage.stage_id;
+
+              return (
+                <button
+                  aria-selected={isSelected}
+                  className={isSelected ? styles.stageTabActive : styles.stageTab}
+                  key={stage.stage_id}
+                  onClick={() => setSelectedStageId(stage.stage_id)}
+                  role="tab"
+                  type="button"
+                >
+                  <strong>{stage.label}</strong>
+                  <span>{stage.goal}</span>
+                  <em>
+                    {stage.status} · {readyInStage}/{cards.length} ready
+                  </em>
+                </button>
+              );
+            })
           ) : (
             <p className={styles.text}>等待系统生成学习路径。</p>
           )}

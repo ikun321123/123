@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { RunEventRecord, RunSnapshot, RunTaskRecord } from "@/src/lib/types";
+import { RunCardArchive } from "./RunCardArchive";
 import styles from "./run-detail.module.css";
 
 interface RunDetailPageProps {
@@ -93,6 +94,12 @@ export function RunDetailPage({ run, events, tasks }: RunDetailPageProps) {
           <p className={styles.muted}>暂无编排任务记录。</p>
         )}
       </section>
+
+      <RunCardArchive
+        cardsByStage={run.cards_by_stage ?? {}}
+        currentStage={run.current_stage}
+        stages={run.learning_path?.stages ?? []}
+      />
 
       <footer className={styles.footer}>
         <Link className={styles.footerLink} href="/">返回学习工作台</Link>

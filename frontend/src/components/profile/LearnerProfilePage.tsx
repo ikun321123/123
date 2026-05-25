@@ -6,7 +6,9 @@ import type {
 
 import { AssessmentPanel } from "./AssessmentPanel";
 import { LearnerProfileDimensionCard } from "./LearnerProfileDimensionCard";
+import { ProfileChangeCompare } from "./ProfileChangeCompare";
 import { ProfileHistoryList } from "./ProfileHistoryList";
+import { ProfileRadarChart } from "./ProfileRadarChart";
 import { ResourceFeedbackForm } from "./ResourceFeedbackForm";
 import styles from "./learner-profile.module.css";
 import type { StudentProfileHistoryEntry } from "@/src/lib/types";
@@ -97,6 +99,8 @@ export function LearnerProfilePage({
         </div>
       </div>
 
+      <ProfileRadarChart learnerProfile={learnerProfile} />
+
       <div className={styles.grid}>
         {dimensions.map(([key, dimension]) => {
           const safeDimension = dimension as Exclude<LearnerProfile[keyof LearnerProfile], string | undefined>;
@@ -113,6 +117,8 @@ export function LearnerProfilePage({
           );
         })}
       </div>
+
+      <ProfileChangeCompare history={history} />
 
       <div className={styles.historyShell}>
         <p className={styles.historyTitle}>更新历史</p>
