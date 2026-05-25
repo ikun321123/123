@@ -237,35 +237,31 @@ class TaskWorker:
             if str(card.card_type) == "concept_explainer":
                 key_points = list(body.get("key_points", []))
                 key_points.append(
-                    f"Refresh {refresh_count}: verify visit order first, then map it to a queue or stack."
+                    f"第 {refresh_count} 次刷新：先确认访问顺序，再判断它更对应队列还是栈。"
                 )
                 body["key_points"] = key_points[-4:]
-                body["next_bridge"] = (
-                    "After the refresh, restate the distinction out loud and then retry one question."
-                )
+                body["next_bridge"] = "刷新后请先口头复述这一区别，再重新做一道小题。"
             elif str(card.card_type) == "practice_set":
                 questions = list(body.get("questions", []))
                 questions.append(
                     {
                         "question_id": f"q_refresh_{refresh_count:03d}",
                         "type": "short_answer",
-                        "prompt": "Describe the core difference between BFS and DFS in one sentence.",
-                        "hint": "Use layer-by-layer expansion versus deep-path exploration.",
+                        "prompt": "请用一句话说明 BFS 和 DFS 的核心区别。",
+                        "hint": "试着用‘按层扩展’和‘沿路径深入’来组织答案。",
                     }
                 )
                 body["questions"] = questions[-3:]
-                body["next_bridge"] = (
-                    "Use the refreshed question set, then compare your answer with the explanation card."
-                )
+                body["next_bridge"] = "完成刷新后的练习后，再回到讲解卡对照自己的答案。"
             else:
-                body["refresh_note"] = f"Refresh {refresh_count} complete."
+                body["refresh_note"] = f"第 {refresh_count} 次刷新已完成。"
 
             return ResourceCard(
                 card_id=card.card_id,
                 run_id=run_id,
                 stage_id=card.stage_id,
                 card_type=card.card_type,
-                title=f"{card.title} 路 refresh {refresh_count}",
+                title=f"{card.title} · 第 {refresh_count} 次刷新",
                 subtitle=card.subtitle,
                 slot_key=card.slot_key,
                 status="ready",
@@ -296,15 +292,15 @@ class TaskWorker:
             body["followup_message"] = followup_message
             body["followup_updated_at"] = datetime.now(UTC).isoformat()
             if str(card.card_type) == "concept_explainer":
-                body["next_bridge"] = f"Followup focus applied: {followup_message}"
+                body["next_bridge"] = f"已根据你的追问调整重点：{followup_message}"
             elif str(card.card_type) == "practice_set":
                 questions = list(body.get("questions", []))
                 questions.append(
                     {
                         "question_id": f"q_followup_{index:03d}",
                         "type": "short_answer",
-                        "prompt": f"Use this followup to guide your answer: {followup_message}",
-                        "hint": "Tie your response back to the new emphasis in the followup.",
+                        "prompt": f"请结合这条追问来组织你的回答：{followup_message}",
+                        "hint": "把你的回答和这次追问强调的新重点联系起来。",
                     }
                 )
                 body["questions"] = questions[-3:]
@@ -315,7 +311,7 @@ class TaskWorker:
                     run_id=run_id,
                     stage_id=card.stage_id,
                     card_type=card.card_type,
-                    title=f"{card.title} 路 followup update",
+                    title=f"{card.title} · 追问更新版",
                     subtitle=card.subtitle,
                     slot_key=card.slot_key,
                     status="ready",

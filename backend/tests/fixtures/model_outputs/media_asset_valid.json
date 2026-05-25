@@ -4,8 +4,8 @@
   "scenes": [
     {
       "scene": 1,
-      "visual": "A tree highlighted layer by layer.",
-      "narration": "BFS expands outward."
+      "visual": "一棵树按层逐步高亮展开。",
+      "narration": "BFS 会一层一层向外扩展。"
     }
   ]
 }

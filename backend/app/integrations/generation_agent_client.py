@@ -27,50 +27,50 @@ CORE_CARD_SLOTS: tuple[_CardSlotDefinition, ...] = (
     _CardSlotDefinition(
         card_type="concept_explainer",
         schema_name="concept_explainer_body",
-        title="Why tree traversal and graph search get mixed together",
-        subtitle="This first stage builds a clean mental model for traversal vs search.",
+        title="为什么树的遍历和图的搜索容易混淆",
+        subtitle="这一阶段先帮你建立“遍历”和“搜索”之间清晰稳定的认知框架。",
         priority="primary",
         default_expanded=True,
         retryable=True,
         summary_tags=("tree", "graph", "BFS", "DFS"),
         citation_bucket="explanation",
-        refresh_label="Refresh this explanation",
+        refresh_label="刷新这张讲解卡",
     ),
     _CardSlotDefinition(
         card_type="knowledge_map",
         schema_name="knowledge_map_body",
-        title="Map the relationship between traversal and search",
-        subtitle="Use this concept graph to keep level expansion and deep exploration separate.",
+        title="梳理遍历与搜索之间的关系图",
+        subtitle="用关系图把按层扩展与沿路径深入这两种思路清楚地区分开。",
         priority="secondary",
         default_expanded=False,
         retryable=True,
         summary_tags=("map", "BFS", "DFS", "traversal"),
         citation_bucket="knowledge-map",
-        refresh_label="Refresh this concept map",
+        refresh_label="刷新这张关系图",
     ),
     _CardSlotDefinition(
         card_type="practice_set",
         schema_name="practice_set_body",
-        title="Try short checks to separate BFS and DFS",
-        subtitle="This stage turns the conceptual distinction into an action you can repeat.",
+        title="用短练习区分 BFS 和 DFS",
+        subtitle="把概念上的区别转成可以反复检验的练习动作。",
         priority="action",
         default_expanded=True,
         retryable=True,
         summary_tags=("practice", "BFS", "DFS"),
         citation_bucket="quiz",
-        refresh_label="Refresh this practice set",
+        refresh_label="刷新这组练习",
     ),
     _CardSlotDefinition(
         card_type="code_demo",
         schema_name="code_demo_body",
-        title="Anchor the distinction in code",
-        subtitle="A minimal code example shows why visit position and data structure both matter.",
+        title="用代码示例固定关键区别",
+        subtitle="用最小代码示例说明访问时机和数据结构为什么同样重要。",
         priority="implementation",
         default_expanded=False,
         retryable=True,
         summary_tags=("code", "cpp", "preorder", "queue"),
         citation_bucket="code-demo",
-        refresh_label="Refresh this code demo",
+        refresh_label="刷新这段代码示例",
     ),
 )
 
@@ -78,8 +78,8 @@ EXTENDED_CARD_SLOTS: tuple[_CardSlotDefinition, ...] = (
     _CardSlotDefinition(
         card_type="extension_reading",
         schema_name="extension_reading_body",
-        title="Extension reading for deeper understanding",
-        subtitle="Use this reading list when you want a broader view beyond the core teaching cards.",
+        title="延伸阅读建议",
+        subtitle="如果你想进一步加深理解，可以从这里继续扩展。",
         priority="secondary",
         default_expanded=False,
         retryable=False,
@@ -90,8 +90,8 @@ EXTENDED_CARD_SLOTS: tuple[_CardSlotDefinition, ...] = (
     _CardSlotDefinition(
         card_type="project_brief",
         schema_name="project_brief_body",
-        title="Mini practice project",
-        subtitle="A lightweight project idea helps turn the current weak topics into an applied task.",
+        title="小型学习任务",
+        subtitle="把当前薄弱点转成一个轻量但可落地的应用练习。",
         priority="action",
         default_expanded=False,
         retryable=False,
@@ -102,8 +102,8 @@ EXTENDED_CARD_SLOTS: tuple[_CardSlotDefinition, ...] = (
     _CardSlotDefinition(
         card_type="media_asset",
         schema_name="media_asset_body",
-        title="Storyboard for multimodal explanation",
-        subtitle="This is a media-ready explanation plan that can later feed animation or short video generation.",
+        title="多模态讲解分镜",
+        subtitle="这份分镜可以继续用于动画、短视频或课堂展示内容生成。",
         priority="implementation",
         default_expanded=False,
         retryable=False,
@@ -127,28 +127,28 @@ _BODY_PROMPT_SPECS: dict[str, dict[str, object]] = {
         "example": {
             "body_type": "concept_explainer_body",
             "diagnosis": {
-                "weak_point_summary": "The learner is mixing traversal order with search strategy.",
-                "why_this_happens": "They remember terms separately but have not connected order, structure, and purpose.",
+                "weak_point_summary": "学习者正在把遍历顺序和搜索策略混在一起。",
+                "why_this_happens": "记住了术语，但还没有把访问顺序、数据结构和使用目的真正连起来。",
             },
             "core_explanation": {
-                "headline": "Separate layer expansion from path-first exploration",
+                "headline": "把按层扩展和沿路径深入这两种思路分开",
                 "paragraphs": [
-                    "BFS expands level by level and usually uses a queue.",
-                    "DFS follows one path deeply before backtracking.",
+                    "BFS 通常一层一层向外扩展，常配合队列使用。",
+                    "DFS 往往先沿一条路径持续深入，再逐步回退。",
                 ],
             },
             "key_points": [
-                "BFS is layer oriented",
-                "DFS is path oriented",
+                "BFS 更强调按层推进",
+                "DFS 更强调沿路径深入",
             ],
             "common_traps": [
-                "Treating preorder as the same thing as BFS",
+                "把先序遍历直接等同于 BFS",
             ],
             "mini_example": {
-                "prompt": "Which approach naturally finds the shortest path in an unweighted graph?",
+                "prompt": "在无权图里，哪一种方法更自然地找到最短路径？",
                 "answer": "BFS",
             },
-            "next_bridge": "Use the map next to connect the terms visually.",
+            "next_bridge": "接下来可以用关系图把这些术语重新连起来。",
         },
     },
     "knowledge_map_body": {
@@ -163,17 +163,17 @@ _BODY_PROMPT_SPECS: dict[str, dict[str, object]] = {
         ),
         "example": {
             "body_type": "knowledge_map_body",
-            "map_title": "Traversal and search relationship map",
+            "map_title": "遍历与搜索关系图",
             "map_mode": "concept_graph",
             "nodes": [
                 {"id": "bfs", "label": "BFS", "kind": "method"},
-                {"id": "queue", "label": "Queue", "kind": "structure"},
+                {"id": "queue", "label": "队列", "kind": "structure"},
             ],
             "edges": [
-                {"from": "bfs", "to": "queue", "label": "uses"},
+                {"from": "bfs", "to": "queue", "label": "使用"},
             ],
             "focus_nodes": ["bfs"],
-            "reading_hint": "Focus on how the data structure drives the visit order.",
+            "reading_hint": "重点观察数据结构如何推动访问顺序变化。",
         },
     },
     "practice_set_body": {
@@ -187,20 +187,20 @@ _BODY_PROMPT_SPECS: dict[str, dict[str, object]] = {
         ),
         "example": {
             "body_type": "practice_set_body",
-            "goal": "Check whether the learner can separate BFS from DFS.",
+            "goal": "检查学习者是否已经能稳定地区分 BFS 和 DFS。",
             "difficulty": "foundation",
             "questions": [
                 {
                     "question_id": "q_001",
                     "type": "single_answer",
-                    "prompt": "Which search expands in layers?",
+                    "prompt": "哪一种搜索方式会按层推进？",
                     "options": ["BFS", "DFS"],
                     "answer": "BFS",
-                    "hint": "Think about queues.",
+                    "hint": "想想队列的推进方式。",
                 }
             ],
-            "success_criteria": "The learner can explain both order and data structure.",
-            "next_bridge": "Compare your answer with the explanation card.",
+            "success_criteria": "学习者能同时解释访问顺序和所用数据结构。",
+            "next_bridge": "答完以后回到讲解卡，再复述一遍关键区别。",
         },
     },
     "code_demo_body": {
@@ -217,12 +217,12 @@ _BODY_PROMPT_SPECS: dict[str, dict[str, object]] = {
         "example": {
             "body_type": "code_demo_body",
             "language": "cpp",
-            "scenario": "Show preorder traversal.",
+            "scenario": "说明先序遍历的最小递归模板。",
             "snippet": "visit(root);",
-            "line_notes": [{"line_ref": "visit(root);", "note": "This makes the order preorder."}],
-            "implementation_focus": ["visit order"],
-            "common_bug": "Moving visit changes the traversal type.",
-            "next_bridge": "Explain the order in plain language after reading the code.",
+            "line_notes": [{"line_ref": "visit(root);", "note": "这一行决定了当前顺序是先序。"}],
+            "implementation_focus": ["访问动作的位置"],
+            "common_bug": "如果把 visit 挪到后面，遍历类型就会变化。",
+            "next_bridge": "看完代码后，用自己的话解释这个访问顺序。",
         },
     },
     "extension_reading_body": {
@@ -234,8 +234,8 @@ _BODY_PROMPT_SPECS: dict[str, dict[str, object]] = {
             "body_type": "extension_reading_body",
             "reading_items": [
                 {
-                    "title": "Compare BFS and DFS in problem solving",
-                    "why_it_matters": "Connects the concept to strategy choice.",
+                    "title": "BFS 与 DFS 的策略比较",
+                    "why_it_matters": "帮助你把概念区别延伸到题型选择上。",
                 }
             ],
         },
@@ -249,12 +249,12 @@ _BODY_PROMPT_SPECS: dict[str, dict[str, object]] = {
         ),
         "example": {
             "body_type": "project_brief_body",
-            "project_title": "Build a tiny traversal study demo",
-            "goal": "Turn the weak topic into one small applied task.",
+            "project_title": "做一个小型遍历学习演示",
+            "goal": "把当前薄弱点转成一个可以动手完成的小任务。",
             "deliverables": [
-                "Draw the structure",
-                "Implement one traversal",
-                "Explain the choice of queue or stack",
+                "画出主要数据结构",
+                "实现一种遍历或搜索",
+                "说明为什么选择队列或栈",
             ],
         },
     },
@@ -270,8 +270,8 @@ _BODY_PROMPT_SPECS: dict[str, dict[str, object]] = {
             "scenes": [
                 {
                     "scene": 1,
-                    "visual": "A tree expanding level by level",
-                    "narration": "BFS sweeps outward one layer at a time.",
+                    "visual": "一棵树按层逐步向外展开",
+                    "narration": "BFS 的核心感受就是一层一层向外推进。",
                 }
             ],
         },
@@ -379,7 +379,7 @@ class GenerationAgentClient:
             return self._build_failed_learning_path_card(
                 run_id=run_id,
                 stage_id=stage_id,
-                message=str(exc) or "learning_path generation failed",
+                message=str(exc) or "学习路径生成失败",
             )
 
     async def generate_extended_cards(
@@ -436,7 +436,7 @@ class GenerationAgentClient:
                 slot=slot,
                 run_id=run_id,
                 stage_id=stage_id,
-                message=str(exc) or f"{slot.card_type} generation failed",
+                message=str(exc) or f"{slot.card_type} 生成失败",
             )
 
     async def _generate_body(
@@ -474,17 +474,17 @@ class GenerationAgentClient:
     def _build_body_system_prompt(self, slot: _CardSlotDefinition) -> str:
         prompt_spec = _BODY_PROMPT_SPECS[slot.schema_name]
         required_fields = ", ".join(f'"{field}"' for field in prompt_spec["required_fields"])
-        example = json.dumps(prompt_spec["example"], ensure_ascii=True)
+        example = json.dumps(prompt_spec["example"], ensure_ascii=False)
         return (
-            "Generate only the requested card body as grounded JSON. "
-            "Use the frozen retrieval snapshot and learner profile. "
-            "Do not invent citations or card shell fields. "
-            "Return exactly one top-level JSON object that already matches the target schema. "
-            f'The top-level object must include "body_type": "{slot.schema_name}" and the required fields: {required_fields}. '
-            'Do not wrap the body inside "answer", "schema_name", "card_type", or another object named after the schema. '
-            "Do not add extra top-level fields beyond the schema. "
-            "If optional refresh metadata is not needed, omit it. "
-            f"Valid example: {example}"
+            "请只生成当前请求卡片的正文 JSON。"
+            "请严格基于冻结的知识检索快照和学习者画像作答。"
+            "不要编造引用信息，也不要生成卡片外壳字段。"
+            "返回值必须是且只能是一个已经符合目标 schema 的顶层 JSON 对象。"
+            f'顶层对象必须包含 "body_type": "{slot.schema_name}"，并包含以下必填字段：{required_fields}。'
+            '不要把正文包在 "answer"、"schema_name"、"card_type" 或任何以 schema 命名的外层对象里。'
+            "不要添加 schema 之外的额外顶层字段。"
+            "如果不需要刷新相关元数据，可以直接省略。"
+            f"合法示例：{example}"
         )
 
     def _unwrap_generated_body(self, payload: dict[str, object], *, schema_name: str) -> dict[str, object]:
@@ -512,8 +512,8 @@ class GenerationAgentClient:
             {
                 "body_type": "learning_path_body",
                 **learning_path,
-                "first_action": "Read the explanation card, then inspect the concept map before attempting the exercises.",
-                "why_this_order": "Your current gap is conceptual confusion first, not coding mechanics first.",
+                "first_action": "先看讲解卡，再看关系图，最后做练习。",
+                "why_this_order": "你当前的主要问题是概念混淆，不是代码细节。",
             },
         )
         citation = self._pick_citation(snapshot, preferred_bucket="learning-path")
@@ -522,8 +522,8 @@ class GenerationAgentClient:
             run_id=run_id,
             stage_id=stage_id,
             card_type="learning_path",
-            title="Your current study path",
-            subtitle="This path explains what to learn first and why the order matters.",
+            title="当前学习路径",
+            subtitle="这条路径会说明你现在应该先学什么，以及为什么按这个顺序推进。",
             slot_key=f"{stage_id}:learning_path",
             status="ready",
             priority="structural",
@@ -543,14 +543,14 @@ class GenerationAgentClient:
         stage_id: str,
         message: str,
     ) -> ResourceCard:
-        error_code = "card_validation_failed" if "validation" in message.lower() or "field required" in message.lower() else "card_generation_failed"
+        error_code = self._classify_error_code(message)
         return ResourceCard(
             card_id=f"card_{uuid4().hex[:10]}",
             run_id=run_id,
             stage_id=stage_id,
             card_type="learning_path",
-            title="Your current study path",
-            subtitle="This path explains what to learn first and why the order matters.",
+            title="当前学习路径",
+            subtitle="这条路径会说明你现在应该先学什么，以及为什么按这个顺序推进。",
             slot_key=f"{stage_id}:learning_path",
             status="failed",
             priority="structural",
@@ -559,7 +559,7 @@ class GenerationAgentClient:
             error={
                 "code": error_code,
                 "message": message,
-                "recover_hint": "Retry learning-path assembly with the same stable slot.",
+                "recover_hint": "请在当前稳定卡槽中重新组装学习路径。",
             },
             summary_tags=["path", "sequence", "study-plan"],
             citations=[],
@@ -604,7 +604,7 @@ class GenerationAgentClient:
         stage_id: str,
         message: str,
     ) -> ResourceCard:
-        error_code = "card_validation_failed" if "validation" in message.lower() or "field required" in message.lower() else "card_generation_failed"
+        error_code = self._classify_error_code(message)
         return ResourceCard(
             card_id=f"card_{uuid4().hex[:10]}",
             run_id=run_id,
@@ -620,7 +620,7 @@ class GenerationAgentClient:
             error={
                 "code": error_code,
                 "message": message,
-                "recover_hint": "Retry this card generation with the same stable slot.",
+                "recover_hint": "请在当前稳定卡槽中重新生成这张卡片。",
             },
             summary_tags=list(slot.summary_tags),
             citations=[],
@@ -647,7 +647,7 @@ class GenerationAgentClient:
             "unit_id": str(source["unit_id"]),
             "version": str(source.get("version", snapshot.knowledge_version)),
             "label": str(source["unit_id"]).replace("-", " "),
-            "reason": f"Generated from retrieval bucket: {preferred_bucket}",
+            "reason": f"该内容依据知识检索快照中的 {preferred_bucket} 分桶结果生成。",
         }
 
     def _build_deterministic_body(
@@ -667,109 +667,117 @@ class GenerationAgentClient:
                 ["tree", "graph"],
             )
         ]
-        topic_text = " and ".join(weak_topics[:2]) if weak_topics else "your current weak topics"
+        topic_text = "、".join(weak_topics[:2]) if weak_topics else "当前薄弱知识点"
         if slot.card_type == "concept_explainer":
             return {
                 "body_type": "concept_explainer_body",
                 "diagnosis": {
-                    "weak_point_summary": f"You are currently mixing {topic_text}.",
-                    "why_this_happens": "You remember vocabulary pieces, but the visit order, data structure, and use case are not yet connected.",
+                    "weak_point_summary": f"你正在把 {topic_text} 相关的遍历与搜索概念混在一起。",
+                    "why_this_happens": "你记住了术语，但访问顺序、数据结构和适用场景还没有真正连成一体。",
                 },
                 "core_explanation": {
-                    "headline": "Separate level-by-level expansion from depth-first path exploration",
+                    "headline": "先分清按层扩展，再分清沿路径深入",
                     "paragraphs": [
-                        "BFS expands outward in layers and usually relies on a queue.",
-                        "DFS dives down one path first and backtracks later.",
+                        "BFS 更像一层一层向外扩展，通常依赖队列推进。",
+                        "DFS 更像先沿一条路径不断深入，之后再逐步回退。",
                     ],
                 },
                 "key_points": [
-                    "BFS emphasizes level expansion",
-                    "DFS emphasizes dive first, backtrack later",
-                    "Tree traversal also depends on where you record visit order",
+                    "BFS 更强调按层推进",
+                    "DFS 更强调先深入再回退",
+                    "树的遍历还取决于访问动作放在递归的什么位置",
                 ],
                 "common_traps": [
-                    "Treating left-right child order as if it were level order",
-                    "Memorizing DFS and recursion templates as one identical behavior",
+                    "把左右孩子的访问顺序误当成按层顺序",
+                    "把 DFS 和递归模板机械地当成完全相同的行为",
                 ],
                 "mini_example": {
-                    "prompt": "Why does level-order traversal feel closer to BFS than preorder traversal?",
-                    "answer": "Because it expands layer by layer and usually relies on a queue.",
+                    "prompt": "为什么层序遍历比先序遍历更接近 BFS？",
+                    "answer": "因为它是一层一层向外扩展，通常也更依赖队列。",
                 },
-                "next_bridge": "Next we connect the concepts to practice so the distinction sticks under pressure.",
+                "next_bridge": "接下来把这些概念带进练习里，看看你能否在压力下稳定地区分它们。",
             }
         if slot.card_type == "knowledge_map":
             return {
                 "body_type": "knowledge_map_body",
-                "map_title": "Traversal and search relationship map",
+                "map_title": "遍历与搜索关系图",
                 "map_mode": "concept_graph",
                 "nodes": [
                     {"id": "bfs", "label": "BFS", "kind": "method"},
                     {"id": "dfs", "label": "DFS", "kind": "method"},
-                    {"id": "level_order", "label": "Level-order traversal", "kind": "concept"},
-                    {"id": "preorder", "label": "Preorder traversal", "kind": "concept"},
+                    {"id": "level_order", "label": "层序遍历", "kind": "concept"},
+                    {"id": "preorder", "label": "先序遍历", "kind": "concept"},
                 ],
                 "edges": [
-                    {"from": "level_order", "to": "bfs", "label": "resembles"},
-                    {"from": "preorder", "to": "dfs", "label": "resembles"},
+                    {"from": "level_order", "to": "bfs", "label": "更接近"},
+                    {"from": "preorder", "to": "dfs", "label": "更接近"},
                 ],
                 "focus_nodes": ["bfs", "dfs", "level_order", "preorder"],
-                "reading_hint": "Focus on the difference between layer expansion and path-first exploration.",
+                "reading_hint": "重点看按层扩展和沿路径深入之间的差别。",
             }
         if slot.card_type == "practice_set":
             return {
                 "body_type": "practice_set_body",
-                "goal": "Use the smallest possible exercise set to verify whether you can separate layered expansion from deep path exploration.",
+                "goal": "用尽量小的一组练习，快速检查你是否已经分清按层扩展和沿路径深入。",
                 "difficulty": "foundation",
                 "questions": [
                     {
                         "question_id": "q_bfs_001",
                         "type": "single_answer",
-                        "prompt": "In an unweighted graph, which search is usually preferred when the goal is the fewest number of steps?",
+                        "prompt": "在无权图里，哪一种更适合找最少边数的路径？",
                         "options": ["BFS", "DFS"],
                         "answer": "BFS",
-                        "hint": "Think about which method naturally expands one layer at a time.",
+                        "hint": "想想哪一种方法天然是一层一层推进。",
                     },
                     {
                         "question_id": "q_dfs_002",
                         "type": "short_answer",
-                        "prompt": "Why is DFS a better fit when you want to go as far as possible down one route before backing up?",
-                        "hint": "Explain it using recursion or an explicit stack.",
+                        "prompt": "如果你希望先沿着一条路径尽可能深入，再回退探索其他分支，为什么 DFS 更合适？",
+                        "hint": "试着结合递归或显式栈来解释。",
                     },
                 ],
-                "success_criteria": "You can explain both the data structure used and the difference in visit order.",
-                "next_bridge": "After the practice check, revisit the key idea and see whether your explanation still matches it.",
+                "success_criteria": "你能同时说明所用数据结构，以及两种方法在访问顺序上的区别。",
+                "next_bridge": "答完以后回到讲解卡，再看看你的解释是否和核心概念一致。",
             }
         if slot.card_type == "code_demo":
             return {
                 "body_type": "code_demo_body",
                 "language": "cpp",
-                "scenario": "Use the smallest recursive template to demonstrate preorder traversal.",
+                "scenario": "用最小递归模板说明先序遍历。",
                 "snippet": "void preorder(TreeNode* root) {\n  if (!root) return;\n  visit(root);\n  preorder(root->left);\n  preorder(root->right);\n}",
-                "line_notes": [{"line_ref": "visit(root);", "note": "This line makes the traversal preorder rather than inorder or postorder."}],
-                "implementation_focus": ["base case first", "visit before recursive descent", "left and right subtree order"],
-                "common_bug": "Placing visit between the recursive calls turns the pattern into inorder traversal.",
-                "next_bridge": "After reading this code, return to the practice card and explain the order in plain language.",
+                "line_notes": [{"line_ref": "visit(root);", "note": "这一行决定了当前遍历顺序是先序，而不是中序或后序。"}],
+                "implementation_focus": ["先写终止条件", "先访问再递归下降", "明确左右子树访问顺序"],
+                "common_bug": "如果把 visit 放到两次递归之间，逻辑就会变成中序遍历。",
+                "next_bridge": "看完代码以后，回到练习卡，用自己的话解释这种访问顺序。",
             }
         if slot.card_type == "extension_reading":
             return {
                 "body_type": "extension_reading_body",
                 "reading_items": [
-                    {"title": "Compare BFS and DFS in problem solving", "why_it_matters": "Helps connect conceptual differences to question strategy."},
-                    {"title": "Review tree traversal patterns with code traces", "why_it_matters": "Strengthens the jump from concept to implementation."},
+                    {"title": "比较 BFS 与 DFS 的题型策略", "why_it_matters": "帮助你把概念差异延伸到做题选择上。"},
+                    {"title": "结合代码轨迹复盘树的遍历模式", "why_it_matters": "加强从概念到实现的迁移。"},
                 ],
             }
         if slot.card_type == "project_brief":
             return {
                 "body_type": "project_brief_body",
-                "project_title": f"Build a tiny study demo around {topic_text}",
-                "goal": "Use one small implementation task to connect concept, traversal strategy, and debugging habits.",
-                "deliverables": ["Draw the main data structure", "Implement one traversal or search path", "Explain why you chose queue or recursion"],
+                "project_title": f"围绕 {topic_text} 做一个小型学习演示",
+                "goal": "用一个小型实现任务把概念、遍历策略和调试习惯串起来。",
+                "deliverables": ["画出主要数据结构", "实现一种遍历或搜索过程", "解释为什么选择队列、栈或递归"],
             }
         return {
             "body_type": "media_asset_body",
             "format": "storyboard",
             "scenes": [
-                {"scene": 1, "visual": "Show a tree expanding level by level", "narration": "Explain why BFS feels like a layer-by-layer sweep."},
-                {"scene": 2, "visual": "Show a path diving deep before backtracking", "narration": "Contrast DFS as a path-first exploration pattern."},
+                {"scene": 1, "visual": "展示一棵树按层逐步展开", "narration": "说明为什么 BFS 给人的感觉像按层向外扫开。"},
+                {"scene": 2, "visual": "展示一条路径先深入再回退", "narration": "对比 DFS 更像沿单一路径持续探索。"},
             ],
         }
+
+    @staticmethod
+    def _classify_error_code(message: str) -> str:
+        lowered = message.lower()
+        validation_markers = ("validation", "field required", "type=", "input should", "missing")
+        if any(marker in lowered for marker in validation_markers):
+            return "card_validation_failed"
+        return "card_generation_failed"

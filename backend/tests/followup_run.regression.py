@@ -14,7 +14,7 @@ async def main() -> None:
     service = container.create_run_service()
     result = service.execute(
         CreateRunCommand(
-            user_input="I need a study pack for trees and graphs.",
+            user_input="我需要一个树和图的学习任务。",
             goal_type="final-exam",
             time_budget="7_days",
             preferred_resource_style=["explanation", "quiz"],
@@ -24,7 +24,7 @@ async def main() -> None:
     )
 
     await container.orchestrator.advance_run(result.run_id)
-    followup_message = "Focus on binary tree traversal first and add harder practice next."
+    followup_message = "先聚焦二叉树遍历，再补充更有挑战的练习。"
 
     response = await container.create_run_followup_handler().submit_followup(
         result.run_id,

@@ -2,8 +2,8 @@
   "body_type": "extension_reading_body",
   "reading_items": [
     {
-      "title": "Layered traversal reference",
-      "why_it_matters": "Reinforces why BFS groups nodes by depth."
+      "title": "按层遍历补充阅读",
+      "why_it_matters": "帮助你进一步理解 BFS 为什么会按深度分层处理节点。"
     }
   ]
 }

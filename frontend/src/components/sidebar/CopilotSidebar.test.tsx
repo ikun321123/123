@@ -17,24 +17,24 @@ describe("CopilotSidebar tutor chat", () => {
         runId="run_001"
         learnerProfile={null}
         inputSummary=""
-        events={["Tutor is answering in the current stage"]}
+        events={["Tutor 正在当前阶段生成回答"]}
         messages={[
-          { id: "m1", role: "student", text: "Why is BFS level-order-like?" },
-          { id: "m2", role: "tutor", text: "Because both expand layer by layer." },
+          { id: "m1", role: "student", text: "为什么 BFS 会让人联想到层序遍历？" },
+          { id: "m2", role: "tutor", text: "因为它们都会按层逐步向外扩展。" },
         ]}
         draft=""
         isSubmitting={false}
         errorMessage=""
-        streamState="SSE connected"
+        streamState="SSE 已连接"
         onDraftChange={() => {}}
         onSubmit={() => {}}
       />,
     );
 
-    expect(screen.getByText("Why is BFS level-order-like?")).toBeInTheDocument();
-    expect(screen.getByText("Because both expand layer by layer.")).toBeInTheDocument();
-    expect(screen.getByText("Tutor is answering in the current stage")).toBeInTheDocument();
-    expect(screen.getByText("Ask about the current learning stage")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send followup" })).toBeInTheDocument();
+    expect(screen.getByText("为什么 BFS 会让人联想到层序遍历？")).toBeInTheDocument();
+    expect(screen.getByText("因为它们都会按层逐步向外扩展。")).toBeInTheDocument();
+    expect(screen.getByText("Tutor 正在当前阶段生成回答")).toBeInTheDocument();
+    expect(screen.getByText("围绕当前学习阶段继续提问")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "发送追问" })).toBeInTheDocument();
   });
 });

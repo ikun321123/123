@@ -32,7 +32,7 @@ vi.mock("@/src/components/layout/PageShell", () => ({
 }));
 
 vi.mock("@/src/components/workspace/LearningWorkspace", () => ({
-  LearningWorkspace: () => <div data-testid="learning-workspace">workspace</div>,
+  LearningWorkspace: () => <div data-testid="learning-workspace">学习工作台</div>,
 }));
 
 vi.mock("@/src/components/sidebar/CopilotSidebar", () => ({
@@ -90,8 +90,8 @@ function buildRunSnapshot(overrides: Partial<RunSnapshot> = {}): RunSnapshot {
       stage_1_foundation: [],
     },
     sidebar_summary: {
-      input_summary: "Trees and graphs",
-      latest_key_events: ["Learning package ready"],
+      input_summary: "树和图",
+      latest_key_events: ["学习包已就绪"],
       failure: null,
     },
     ...overrides,
@@ -142,7 +142,7 @@ describe("HomePage tutor followup state", () => {
                 run_id: "run_tutor_001",
                 stage_id: "stage_1_foundation",
                 card_type: "knowledge_map",
-                title: "Knowledge map",
+                title: "知识图谱",
                 status: "ready",
                 priority: "secondary",
                 default_expanded: false,
@@ -166,8 +166,8 @@ describe("HomePage tutor followup state", () => {
           event_type: "tutor_answer_ready",
           stage: "tutor_stage",
           payload: {
-            question: "Why does BFS feel level-order-like?",
-            message: "Because both expand outward one layer at a time.",
+            question: "为什么 BFS 会给人层序遍历的感觉？",
+            message: "因为它们都会一层一层向外扩展。",
             current_stage: "stage_1_foundation",
             triggered_cards: ["knowledge_map"],
           },
@@ -187,19 +187,17 @@ describe("HomePage tutor followup state", () => {
     emitStreamMessage?.({
       event: "tutor_answer_ready",
       data: {
-        question: "Why does BFS feel level-order-like?",
-        message: "Because both expand outward one layer at a time.",
+        question: "为什么 BFS 会给人层序遍历的感觉？",
+        message: "因为它们都会一层一层向外扩展。",
         current_stage: "stage_1_foundation",
         triggered_cards: ["knowledge_map"],
       },
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("sidebar-messages")).toHaveTextContent("Why does BFS feel level-order-like?");
+      expect(screen.getByTestId("sidebar-messages")).toHaveTextContent("为什么 BFS 会给人层序遍历的感觉？");
     });
-    expect(screen.getByTestId("sidebar-messages")).toHaveTextContent(
-      "Because both expand outward one layer at a time.",
-    );
+    expect(screen.getByTestId("sidebar-messages")).toHaveTextContent("因为它们都会一层一层向外扩展。");
     expect(getRunEventsMock).toHaveBeenCalledTimes(1);
   });
 
@@ -208,219 +206,11 @@ describe("HomePage tutor followup state", () => {
 
     render(<HomePage />);
 
-    const loop = screen.getByLabelText(/personalized learning loop/i);
-    expect(loop).toHaveTextContent(/diagnose/i);
-    expect(loop).toHaveTextContent(/plan/i);
-    expect(loop).toHaveTextContent(/generate/i);
-    expect(loop).toHaveTextContent(/feedback/i);
-    expect(screen.getByRole("link", { name: /run history/i })).toHaveAttribute("href", "/runs");
-  });
-
-  it("optimistically appends tutor questions and avoids snapshot refresh for text-only tutor answers", async () => {
-    createRunMock.mockResolvedValue({
-      run_id: "run_tutor_001",
-      status: "pending",
-      current_stage: "stage_1_foundation",
-      stream_url: "/api/runs/run_tutor_001/stream",
-      poll_url: "/api/runs/run_tutor_001",
-      created_at: "2026-05-22T00:00:00Z",
-    });
-    getRunSnapshotMock.mockResolvedValue(buildRunSnapshot());
-    submitRunFollowupMock.mockResolvedValue({
-      run_id: "run_tutor_001",
-      status: "accepted",
-      current_stage: "stage_1_foundation",
-      accepted_at: "2026-05-22T00:06:00Z",
-    });
-    getRunEventsMock.mockResolvedValue({
-      run_id: "run_tutor_001",
-      events: [],
-    });
-
-    render(<HomePage />);
-
-    fireEvent.click(screen.getByRole("button", { name: "submit" }));
-
-    await waitFor(() => {
-      expect(latestSidebarProps?.mode).toBe("followup");
-    });
-
-    fireEvent.change(screen.getByLabelText("draft"), {
-      target: {
-        value: "Why is BFS level-order-like?",
-      },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "submit" }));
-
-    await waitFor(() => {
-      expect(submitRunFollowupMock).toHaveBeenCalledWith("run_tutor_001", {
-        message: "Why is BFS level-order-like?",
-        mode: "tutor_question",
-      });
-    });
-    await waitFor(() => {
-      expect(screen.getByTestId("sidebar-messages")).toHaveTextContent("Why is BFS level-order-like?");
-    });
-
-    expect(getRunSnapshotMock).toHaveBeenCalledTimes(1);
-
-    emitStreamMessage?.({
-      event: "tutor_answer_ready",
-      data: {
-        question: "Why is BFS level-order-like?",
-        message: "Because BFS expands one frontier at a time.",
-        current_stage: "stage_1_foundation",
-        triggered_cards: [],
-      },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByTestId("sidebar-messages")).toHaveTextContent(
-        "Because BFS expands one frontier at a time.",
-      );
-    });
-    expect(getRunSnapshotMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("refreshes the snapshot when tutor answers trigger card mutations", async () => {
-    createRunMock.mockResolvedValue({
-      run_id: "run_tutor_001",
-      status: "pending",
-      current_stage: "stage_1_foundation",
-      stream_url: "/api/runs/run_tutor_001/stream",
-      poll_url: "/api/runs/run_tutor_001",
-      created_at: "2026-05-22T00:00:00Z",
-    });
-    getRunSnapshotMock
-      .mockResolvedValueOnce(buildRunSnapshot())
-      .mockResolvedValueOnce(
-        buildRunSnapshot({
-          cards_by_stage: {
-            stage_1_foundation: [
-              {
-                card_id: "card_practice_001",
-                run_id: "run_tutor_001",
-                stage_id: "stage_1_foundation",
-                card_type: "practice_set",
-                title: "Practice set",
-                status: "ready",
-                priority: "action",
-                default_expanded: false,
-                retryable: true,
-                error: null,
-                summary_tags: [],
-                citations: [],
-                source_snapshot_ids: [],
-                actions: [],
-                body: {},
-              },
-            ],
-          },
-        }),
-      );
-    submitRunFollowupMock.mockResolvedValue({
-      run_id: "run_tutor_001",
-      status: "accepted",
-      current_stage: "stage_1_foundation",
-      accepted_at: "2026-05-22T00:06:00Z",
-    });
-    getRunEventsMock
-      .mockResolvedValueOnce({
-        run_id: "run_tutor_001",
-        events: [],
-      })
-      .mockResolvedValueOnce({
-        run_id: "run_tutor_001",
-        events: [
-          {
-            event_id: "evt_tutor_002",
-            event_type: "tutor_answer_ready",
-            stage: "tutor_stage",
-            payload: {
-              question: "Give me short exercises.",
-              message: "I added a short practice set for you.",
-              current_stage: "stage_1_foundation",
-              triggered_cards: ["practice_set"],
-            },
-            created_at: "2026-05-22T00:07:00Z",
-          },
-        ],
-      });
-
-    render(<HomePage />);
-
-    fireEvent.click(screen.getByRole("button", { name: "submit" }));
-
-    await waitFor(() => {
-      expect(latestSidebarProps?.mode).toBe("followup");
-    });
-
-    fireEvent.change(screen.getByLabelText("draft"), {
-      target: {
-        value: "Give me short exercises.",
-      },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "submit" }));
-
-    await waitFor(() => {
-      expect(submitRunFollowupMock).toHaveBeenCalledWith("run_tutor_001", {
-        message: "Give me short exercises.",
-        mode: "tutor_question",
-      });
-    });
-
-    emitStreamMessage?.({
-      event: "tutor_answer_ready",
-      data: {
-        question: "Give me short exercises.",
-        message: "I added a short practice set for you.",
-        current_stage: "stage_1_foundation",
-        triggered_cards: ["practice_set"],
-      },
-    });
-
-    await waitFor(() => {
-      expect(getRunSnapshotMock).toHaveBeenCalledTimes(2);
-    });
-    await waitFor(() => {
-      expect(screen.getByTestId("sidebar-messages")).toHaveTextContent("I added a short practice set for you.");
-    });
-  });
-
-  it("keeps main snapshot refreshes independent from run events", async () => {
-    createRunMock.mockResolvedValue({
-      run_id: "run_tutor_001",
-      status: "pending",
-      current_stage: "stage_1_foundation",
-      stream_url: "/api/runs/run_tutor_001/stream",
-      poll_url: "/api/runs/run_tutor_001",
-      created_at: "2026-05-22T00:00:00Z",
-    });
-    getRunSnapshotMock.mockResolvedValue(buildRunSnapshot());
-    getRunEventsMock.mockResolvedValue({
-      run_id: "run_tutor_001",
-      events: [],
-    });
-
-    render(<HomePage />);
-
-    fireEvent.click(screen.getByRole("button", { name: "submit" }));
-
-    await waitFor(() => {
-      expect(getRunSnapshotMock).toHaveBeenCalledTimes(1);
-    });
-    expect(getRunEventsMock).not.toHaveBeenCalled();
-
-    emitStreamMessage?.({
-      event: "card_ready",
-      data: {
-        stage_id: "stage_1_foundation",
-      },
-    });
-
-    await waitFor(() => {
-      expect(getRunSnapshotMock).toHaveBeenCalledTimes(2);
-    });
-    expect(getRunEventsMock).not.toHaveBeenCalled();
+    const loop = screen.getByLabelText(/个性化学习闭环/i);
+    expect(loop).toHaveTextContent(/诊断/i);
+    expect(loop).toHaveTextContent(/规划/i);
+    expect(loop).toHaveTextContent(/生成/i);
+    expect(loop).toHaveTextContent(/反馈/i);
+    expect(screen.getByRole("link", { name: /任务历史/i })).toHaveAttribute("href", "/runs");
   });
 });

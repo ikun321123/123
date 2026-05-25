@@ -1,34 +1,39 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
+
+from pydantic import ValidationError
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.api.schemas import FollowupRunRequest
 from app.dependencies import DependencyContainer, RunFollowupHandlerAdapter
 from app.domain.models.run import Run
 from app.orchestration.demo_orchestrator import DemoRunOrchestrator
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
-from pydantic import ValidationError
 
 UTC = timezone.utc
 
 
 class TestTutorFollowupSchema(unittest.TestCase):
     def test_followup_request_defaults_to_run_revision_mode(self) -> None:
-        payload = FollowupRunRequest.model_validate({"message": "Rebuild this stage."})
+        payload = FollowupRunRequest.model_validate({"message": "请基于当前阶段重新生成内容。"})
         self.assertEqual(payload.mode, "run_revision")
 
     def test_followup_request_accepts_tutor_question_mode(self) -> None:
         payload = FollowupRunRequest.model_validate(
-            {"message": "Why is BFS level-order like this?", "mode": "tutor_question"}
+            {"message": "为什么 BFS 会表现得像层序遍历？", "mode": "tutor_question"}
         )
         self.assertEqual(payload.mode, "tutor_question")
 
     def test_followup_request_rejects_invalid_mode(self) -> None:
         with self.assertRaises(ValidationError):
             FollowupRunRequest.model_validate(
-                {"message": "Why is BFS level-order like this?", "mode": "freeform_chat"}
+                {"message": "为什么 BFS 会表现得像层序遍历？", "mode": "freeform_chat"}
             )
 
     def test_tutor_answer_payload_schema_accepts_task_three_fields(self) -> None:
@@ -36,8 +41,8 @@ class TestTutorFollowupSchema(unittest.TestCase):
 
         payload = TutorAnswerPayload.model_validate(
             {
-                "message": "Tutor answer placeholder: Why is DFS path-first?",
-                "question": "Why is DFS path-first?",
+                "message": "辅导回答占位：为什么 DFS 更像沿路径深入？",
+                "question": "为什么 DFS 更像沿路径深入？",
                 "current_stage": "stage_001",
                 "triggered_cards": ["practice_set"],
             }
@@ -54,7 +59,7 @@ class TestTutorFollowupSchema(unittest.TestCase):
                 "created_at": "2026-05-22T00:00:00Z",
             }
         )
-        self.assertEqual(event.payload.question, "Why is DFS path-first?")
+        self.assertEqual(event.payload.question, "为什么 DFS 更像沿路径深入？")
 
 
 class _BlockingTutorOrchestrator:
@@ -96,7 +101,7 @@ class TestTutorFollowupHandler(unittest.IsolatedAsyncioTestCase):
             current_stage="stage_001",
             generation_revision=4,
             sidebar_summary={
-                "input_summary": "Existing learner summary",
+                "input_summary": "已有的学习任务摘要",
                 "generation_revision": 4,
             },
             created_at=created_at,
@@ -116,7 +121,7 @@ class TestTutorFollowupHandler(unittest.IsolatedAsyncioTestCase):
         task = asyncio.create_task(
             self.handler.submit_followup(
                 self.run.run_id,
-                message="Why is BFS level-order like this?",
+                message="为什么 BFS 会表现得像层序遍历？",
                 mode="tutor_question",
             )
         )
@@ -129,18 +134,12 @@ class TestTutorFollowupHandler(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(updated_run)
         assert updated_run is not None
         self.assertEqual(updated_run["status"], "completed")
-        self.assertEqual(
-            updated_run["sidebar_summary"]["input_summary"],
-            "Existing learner summary",
-        )
+        self.assertEqual(updated_run["sidebar_summary"]["input_summary"], "已有的学习任务摘要")
         self.assertEqual(updated_run["generation_revision"], 4)
-        self.assertEqual(
-            updated_run["sidebar_summary"]["generation_revision"],
-            4,
-        )
+        self.assertEqual(updated_run["sidebar_summary"]["generation_revision"], 4)
         self.assertEqual(
             self.orchestrator.tutor_calls,
-            [(self.run.run_id, "Why is BFS level-order like this?")],
+            [(self.run.run_id, "为什么 BFS 会表现得像层序遍历？")],
         )
         self.assertEqual(self.orchestrator.revision_calls, [])
 
@@ -152,7 +151,7 @@ class TestTutorFollowupHandler(unittest.IsolatedAsyncioTestCase):
         first_task = asyncio.create_task(
             self.handler.submit_followup(
                 self.run.run_id,
-                message="First tutor question",
+                message="第一条辅导提问",
                 mode="tutor_question",
             )
         )
@@ -160,7 +159,7 @@ class TestTutorFollowupHandler(unittest.IsolatedAsyncioTestCase):
 
         second_response = await self.handler.submit_followup(
             self.run.run_id,
-            message="Second tutor question",
+            message="第二条辅导提问",
             mode="tutor_question",
         )
 
@@ -173,7 +172,7 @@ class TestTutorFollowupHandler(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(updated_run["tutor_state"]["in_flight"])
         self.assertEqual(
             self.orchestrator.tutor_calls,
-            [(self.run.run_id, "First tutor question")],
+            [(self.run.run_id, "第一条辅导提问")],
         )
         self.assertEqual(self.orchestrator.revision_calls, [])
 
@@ -181,7 +180,7 @@ class TestTutorFollowupHandler(unittest.IsolatedAsyncioTestCase):
         first_task = asyncio.create_task(
             self.handler.submit_followup(
                 self.run.run_id,
-                message="First tutor question",
+                message="第一条辅导提问",
                 mode="tutor_question",
             )
         )
@@ -203,7 +202,7 @@ class TestTutorFollowupHandler(unittest.IsolatedAsyncioTestCase):
         second_task = asyncio.create_task(
             self.handler.submit_followup(
                 self.run.run_id,
-                message="Second tutor question",
+                message="第二条辅导提问",
                 mode="tutor_question",
             )
         )
@@ -240,7 +239,7 @@ class TestTutorOrchestratorState(unittest.IsolatedAsyncioTestCase):
 
         await orchestrator.answer_tutor_question(
             run.run_id,
-            message="Why is DFS deeper first?",
+            message="为什么 DFS 更像一路向下深入？",
         )
 
         updated_run = run_repository.get_by_run_id(run.run_id)
@@ -254,7 +253,7 @@ class TestTutorOrchestratorState(unittest.IsolatedAsyncioTestCase):
 
 class _FailingTutorOrchestrator:
     async def answer_tutor_question(self, run_id: str, *, message: str) -> None:
-        raise RuntimeError("Tutor answer generation failed")
+        raise RuntimeError("辅导回答生成失败")
 
 
 class TestTutorLifecycle(unittest.IsolatedAsyncioTestCase):
@@ -278,13 +277,13 @@ class TestTutorLifecycle(unittest.IsolatedAsyncioTestCase):
         self.fail(f"Timed out waiting for {event_type}")
 
     async def test_cancellation_during_in_flight_tutor_question_does_not_emit_tutor_answer_ready(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         handler = container.create_run_followup_handler()
         cancellation_handler = container.create_run_cancellation_handler()
 
         result = container.create_run_service().execute(
             __import__("app.application.create_run_service", fromlist=["CreateRunCommand"]).CreateRunCommand(
-                user_input="Tutor me on BFS vs DFS.",
+                user_input="请辅导我理解 BFS 和 DFS。",
                 goal_type="final-exam",
                 time_budget="7_days",
                 preferred_resource_style=["explanation"],
@@ -307,7 +306,7 @@ class TestTutorLifecycle(unittest.IsolatedAsyncioTestCase):
         try:
             response = await handler.submit_followup(
                 result.run_id,
-                message="Why does BFS find shortest paths in unweighted graphs?",
+                message="为什么 BFS 在无权图里更容易找到最短路径？",
                 mode="tutor_question",
             )
             await entered.wait()
@@ -342,7 +341,7 @@ class TestTutorLifecycle(unittest.IsolatedAsyncioTestCase):
 
         response = await handler.submit_followup(
             run.run_id,
-            message="Why is topological sort not BFS?",
+            message="为什么拓扑排序不能直接等同于 BFS？",
             mode="tutor_question",
         )
         for _ in range(20):
@@ -360,13 +359,13 @@ class TestTutorLifecycle(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response["status"], "accepted")
         self.assertEqual(failure_event["payload"]["status"], "failed")
         self.assertEqual(failure_event["payload"]["failure"]["source"], "tutor_question")
-        self.assertIn("Tutor answer generation failed", failure_event["payload"]["failure"]["message"])
+        self.assertIn("辅导回答生成失败", failure_event["payload"]["failure"]["message"])
 
     async def test_tutor_answer_ready_event_contains_expected_fields_and_stream_settles(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         result = container.create_run_service().execute(
             __import__("app.application.create_run_service", fromlist=["CreateRunCommand"]).CreateRunCommand(
-                user_input="Tutor me on binary tree traversal.",
+                user_input="请辅导我理解二叉树遍历。",
                 goal_type="final-exam",
                 time_budget="7_days",
                 preferred_resource_style=["explanation"],
@@ -378,7 +377,7 @@ class TestTutorLifecycle(unittest.IsolatedAsyncioTestCase):
 
         response = await container.create_run_followup_handler().submit_followup(
             result.run_id,
-            message="What makes inorder different from preorder?",
+            message="中序遍历和先序遍历的区别到底是什么？",
             mode="tutor_question",
         )
         await self._wait_for_event(
@@ -404,10 +403,15 @@ class TestTutorLifecycle(unittest.IsolatedAsyncioTestCase):
             sorted(tutor_ready_event["payload"].keys()),
             ["current_stage", "message", "question", "triggered_cards"],
         )
-        self.assertEqual(tutor_ready_event["payload"]["question"], "What makes inorder different from preorder?")
+        self.assertEqual(tutor_ready_event["payload"]["question"], "中序遍历和先序遍历的区别到底是什么？")
         self.assertIsInstance(tutor_ready_event["payload"]["message"], str)
+        self.assertIn("辅导回答", tutor_ready_event["payload"]["message"])
         self.assertEqual(tutor_ready_event["payload"]["current_stage"], result.current_stage)
         self.assertEqual(tutor_ready_event["payload"]["triggered_cards"], [])
         self.assertEqual(stream_events[-2]["event"], "run_completed")
         self.assertEqual(stream_events[-2]["data"]["event_type"], "run_completed")
         self.assertEqual(tutor_completed_event["payload"]["status"], "completed")
+
+
+if __name__ == "__main__":
+    unittest.main()

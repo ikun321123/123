@@ -37,7 +37,7 @@ function normalizeActionMessage(error: unknown) {
     return error.message;
   }
 
-  return "Action unavailable right now.";
+  return "当前暂时无法执行该操作。";
 }
 
 function sortCardsBySlotOrder(cards: ResourceCard[], slotOrder: string[]) {
@@ -70,21 +70,21 @@ function sortCardsBySlotOrder(cards: ResourceCard[], slotOrder: string[]) {
 function cardTitleForType(cardType: CardType) {
   switch (cardType) {
     case "learning_path":
-      return "Learning path";
+      return "学习路径";
     case "concept_explainer":
-      return "Concept explainer";
+      return "概念讲解";
     case "knowledge_map":
-      return "Knowledge map";
+      return "知识图谱";
     case "practice_set":
-      return "Practice set";
+      return "练习集";
     case "code_demo":
-      return "Code demo";
+      return "代码示例";
     case "extension_reading":
-      return "Extension reading";
+      return "拓展阅读";
     case "project_brief":
-      return "Project brief";
+      return "项目任务";
     case "media_asset":
-      return "Media asset";
+      return "多媒体素材";
     default:
       return cardType;
   }
@@ -104,7 +104,7 @@ function buildFailedPlaceholderCard(
     card_type: cardType,
     slot_key: slotKey,
     title: cardTitleForType(cardType),
-    subtitle: "This slot remains visible so you can retry it.",
+    subtitle: "该位置会继续保留，方便你在问题修复后重试。",
     status: "failed",
     priority: "secondary",
     default_expanded: false,
@@ -129,7 +129,7 @@ export function LearningWorkspace({
 
   const path = run?.learning_path;
   const currentStageLabel =
-    path?.stages?.find((stage) => stage.stage_id === run?.current_stage)?.label ?? run?.current_stage ?? "Not started";
+    path?.stages?.find((stage) => stage.stage_id === run?.current_stage)?.label ?? run?.current_stage ?? "尚未开始";
   const currentStageId = run?.current_stage ?? null;
   const totalCards = Object.values(run?.cards_by_stage ?? {}).reduce(
     (count, cards) => count + cards.length,
@@ -140,17 +140,17 @@ export function LearningWorkspace({
     0,
   );
   const loopSignals = [
-    { label: "Profile", value: run?.learner_profile ? "ready" : "waiting" },
-    { label: "Retrieval", value: run?.retrieval_snapshot_summary ? `${run.retrieval_snapshot_summary.unit_count} units` : "waiting" },
-    { label: "Path", value: path?.stages?.length ? `${path.stages.length} stages` : "waiting" },
-    { label: "Resources", value: `${readyCards}/${totalCards}` },
-    { label: "Assessment", value: run?.assessment_summary?.diagnosis_status ?? "pending" },
+    { label: "画像", value: run?.learner_profile ? "已生成" : "等待中" },
+    { label: "检索", value: run?.retrieval_snapshot_summary ? `${run.retrieval_snapshot_summary.unit_count} 个单元` : "等待中" },
+    { label: "路径", value: path?.stages?.length ? `${path.stages.length} 个阶段` : "等待中" },
+    { label: "资源", value: `${readyCards}/${totalCards}` },
+    { label: "评估", value: run?.assessment_summary?.diagnosis_status ?? "待生成" },
   ];
   const stageSlotMap = currentStageId ? (run?.stage_slots?.[currentStageId] ?? {}) : {};
   const stageSlotOrder = Object.values(stageSlotMap);
   const stageCards = sortCardsBySlotOrder(currentStageCards, stageSlotOrder);
   const failureMessage =
-    run?.failure?.message ?? run?.sidebar_summary?.failure?.message ?? "This slot failed before the card payload arrived.";
+    run?.failure?.message ?? run?.sidebar_summary?.failure?.message ?? "该卡片位置在内容返回前就已失败。";
   const stableStageCards =
     run && currentStageId && stageSlotOrder.length
       ? stageSlotOrder.map((slotKey) => {
@@ -168,7 +168,7 @@ export function LearningWorkspace({
           return buildFailedPlaceholderCard(run, currentStageId, cardType, slotKey, {
             code: "slot_unavailable",
             message: failureMessage,
-            recover_hint: "Retry this card after the failed generation step is resolved.",
+            recover_hint: "待生成问题修复后，可在这里重新发起刷新。",
           });
         }).filter((card): card is ResourceCard => card !== null)
       : stageCards;
@@ -191,7 +191,7 @@ export function LearningWorkspace({
 
     try {
       if (!onCardAction) {
-        throw new Error("This action is not wired yet.");
+        throw new Error("当前操作尚未接入。");
       }
 
       await onCardAction({
@@ -213,10 +213,10 @@ export function LearningWorkspace({
           status: "idle",
           message:
             action.kind === "regenerate_card"
-              ? "Card refresh requested."
+              ? "已请求刷新卡片。"
               : action.kind === "cancel_run"
-                ? "Cancellation requested."
-                : "Action completed.",
+                ? "已请求取消。"
+                : "操作已完成。",
           disabled: false,
         },
       }));
@@ -283,7 +283,7 @@ export function LearningWorkspace({
                 type="button"
               >
                 <span>{action.label}</span>
-                <span className={styles.actionMeta}>{isPending ? "Working..." : action.kind}</span>
+                <span className={styles.actionMeta}>{isPending ? "处理中..." : action.kind}</span>
               </button>
             );
           })}
@@ -297,7 +297,7 @@ export function LearningWorkspace({
                   card,
                   {
                     action_id: `${card.card_id}-retry`,
-                    label: "Retry",
+                    label: "重试",
                     kind: "retry",
                   },
                   card.error?.code,
@@ -305,7 +305,7 @@ export function LearningWorkspace({
               }
               type="button"
             >
-              <span>Retry</span>
+              <span>重试</span>
               <span className={styles.actionMeta}>retry</span>
             </button>
           ) : null}
@@ -332,7 +332,7 @@ export function LearningWorkspace({
         {canShowError ? (
           <div className={styles.errorSlot}>
             <p className={styles.errorTitle}>
-              {canRetryCard ? "This card failed to generate" : "This slot could not be generated"}
+              {canRetryCard ? "这张卡片生成失败" : "该卡片位置暂时无法生成"}
             </p>
             <p className={styles.errorMessage}>{card.error?.message}</p>
             {card.error?.recover_hint ? <p className={styles.errorHint}>{card.error.recover_hint}</p> : null}
@@ -346,19 +346,19 @@ export function LearningWorkspace({
     <div className={styles.workspace}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>Learning Workspace</p>
-          <h2 className={styles.title}>{path?.path_title || "Waiting for your personalized learning package"}</h2>
+          <p className={styles.eyebrow}>学习工作台</p>
+          <h2 className={styles.title}>{path?.path_title || "等待个性化学习内容生成"}</h2>
           <p className={styles.headerLead}>
-            Real-time orchestration surface for the diagnose, plan, generate, feedback, and re-plan loop.
+            这里实时展示诊断、规划、生成、反馈与动态调整的完整闭环。
           </p>
         </div>
         <div className={styles.statusPanel}>
-          <span className={styles.badge}>{run?.status || "idle"}</span>
+          <span className={styles.badge}>{run?.status || "空闲"}</span>
           <span className={styles.streamState}>{streamState}</span>
         </div>
       </header>
 
-      <section className={styles.signalDeck} aria-label="Closed loop signals">
+      <section className={styles.signalDeck} aria-label="闭环信号">
         {loopSignals.map((signal) => (
           <div className={styles.signalCard} key={signal.label}>
             <span>{signal.label}</span>
@@ -368,19 +368,19 @@ export function LearningWorkspace({
       </section>
 
       <section className={styles.overviewCard}>
-        <h3 className={styles.sectionTitle}>Overview</h3>
+        <h3 className={styles.sectionTitle}>任务概览</h3>
         <p className={styles.text}>
-          {run?.sidebar_summary?.input_summary || "No learning package yet. Use the sidebar to describe your weak spots and your goal."}
+          {run?.sidebar_summary?.input_summary || "学习任务尚未开始，请先在左侧描述你的薄弱点与学习目标。"}
         </p>
         <div className={styles.metaRow}>
-          <span>Current stage: {currentStageLabel}</span>
-          <span>Estimated duration: {path?.estimated_total_time || "Pending"}</span>
-          <span>Knowledge units: {run?.retrieval_snapshot_summary?.unit_count ?? 0}</span>
+          <span>当前阶段：{currentStageLabel}</span>
+          <span>预计时长：{path?.estimated_total_time || "待生成"}</span>
+          <span>知识单元数：{run?.retrieval_snapshot_summary?.unit_count ?? 0}</span>
         </div>
       </section>
 
       <section className={styles.overviewCard}>
-        <h3 className={styles.sectionTitle}>Stages</h3>
+        <h3 className={styles.sectionTitle}>学习阶段</h3>
         <div className={styles.stageList}>
           {path?.stages?.length ? (
             path.stages.map((stage) => (
@@ -391,15 +391,15 @@ export function LearningWorkspace({
               </div>
             ))
           ) : (
-            <p className={styles.text}>Waiting for the learning path to be generated.</p>
+            <p className={styles.text}>等待系统生成学习路径。</p>
           )}
         </div>
       </section>
 
       <section className={styles.stageSection}>
         <div className={styles.stageHeader}>
-          <h3 className={styles.sectionTitle}>Stage focus</h3>
-          <p className={styles.stageHint}>The current stage now renders the full learning package instead of only two featured cards.</p>
+          <h3 className={styles.sectionTitle}>当前阶段重点</h3>
+          <p className={styles.stageHint}>当前阶段会呈现完整学习包，而不仅仅是少量示例卡片。</p>
         </div>
 
         {stableStageCards.length ? (
@@ -413,8 +413,8 @@ export function LearningWorkspace({
           </div>
         ) : (
           <section className={styles.emptyState}>
-            <h4>Waiting for stage cards</h4>
-            <p>Once the backend finishes the stage package generation, the full set of stage cards will land here.</p>
+            <h4>等待阶段卡片生成</h4>
+            <p>当后端完成当前阶段的学习包生成后，完整卡片会展示在这里。</p>
           </section>
         )}
       </section>

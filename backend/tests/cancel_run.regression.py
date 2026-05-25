@@ -14,7 +14,7 @@ async def main() -> None:
     service = container.create_run_service()
     result = service.execute(
         CreateRunCommand(
-            user_input="I want to cancel this run midway.",
+            user_input="我想在学习任务进行到一半时取消它。",
             goal_type="final-exam",
             time_budget="7_days",
             preferred_resource_style=["explanation"],

@@ -1,17 +1,17 @@
 {
   "body_type": "practice_set_body",
-  "goal": "Differentiate BFS and DFS quickly.",
+  "goal": "快速确认你是否已经分清 BFS 和 DFS。",
   "difficulty": "foundation",
   "questions": [
     {
       "question_id": "q_bfs_001",
       "type": "single_answer",
-      "prompt": "Which one finds the fewest edges in an unweighted graph?",
+      "prompt": "在无权图里，哪一种更适合找最少边数的路径？",
       "options": ["BFS", "DFS"],
       "answer": "BFS",
-      "hint": "Think in layers."
+      "hint": "想想哪一种方法天然是一层一层推进。"
     }
   ],
-  "success_criteria": "Name the data structure and search order.",
-  "next_bridge": "Return to the explanation after answering."
+  "success_criteria": "你能同时说明所用数据结构和访问顺序。",
+  "next_bridge": "答完以后回到讲解卡，再复述一遍关键区别。"
 }

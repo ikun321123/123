@@ -11,16 +11,16 @@ export function RunHistoryList({ runs }: RunHistoryListProps) {
   if (!runs.length) {
     return (
       <section className={styles.emptyState}>
-        <h2 className={styles.emptyTitle}>No learning runs recorded yet.</h2>
+        <h2 className={styles.emptyTitle}>还没有记录任何学习任务。</h2>
         <p className={styles.emptyText}>
-          Start a new workspace run to capture status, task progress, and event history here.
+          启动一个新的学习任务后，这里会自动沉淀状态、编排进度和事件轨迹。
         </p>
       </section>
     );
   }
 
   return (
-    <section aria-label="Run history" className={styles.list}>
+    <section aria-label="任务历史" className={styles.list}>
       {runs.map((run) => (
         <RunHistoryListItem key={run.run_id} run={run} />
       ))}

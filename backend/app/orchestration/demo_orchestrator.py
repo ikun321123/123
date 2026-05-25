@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
@@ -74,13 +74,13 @@ class DemoRunOrchestrator:
         now = datetime.now(UTC).isoformat()
         run.status = "streaming"
         run.updated_at = now
-        run.append_sidebar_event("Profile analysis started")
+        run.append_sidebar_event("学习者画像分析开始")
         self._run_repository.save(run)
         self._append_event(
           run_id,
           "run_status",
           "system",
-          {"status": "streaming", "current_stage": stage_id, "message": "Preparing your learning package."},
+          {"status": "streaming", "current_stage": stage_id, "message": "正在准备本次学习任务内容。"},
           now,
         )
         await asyncio.sleep(0.35)
@@ -90,14 +90,14 @@ class DemoRunOrchestrator:
             return
         now = datetime.now(UTC).isoformat()
         run.updated_at = now
-        run.append_sidebar_event("Learner profile ready")
+        run.append_sidebar_event("学习者画像已生成")
         self._run_repository.save(run)
         self._append_event(
             run_id,
             "profile_ready",
             "profile_stage",
             {
-                "message": "Learner profile prepared.",
+                "message": "学习者画像已准备完成。",
                 "learner_profile": run.learner_profile,
             },
             now,
@@ -133,14 +133,14 @@ class DemoRunOrchestrator:
             }
             snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         run.updated_at = now
-        run.append_sidebar_event("Knowledge snapshot frozen")
+        run.append_sidebar_event("知识检索快照已冻结")
         self._run_repository.save(run)
         self._append_event(
             run_id,
             "snapshot_frozen",
             "retrieval_stage",
             {
-                "message": "Snapshot locked for this learning run.",
+                "message": "本次学习任务的知识检索快照已锁定。",
                 "snapshot_id": snapshot_summary["snapshot_id"],
                 "knowledge_version": snapshot_summary["knowledge_version"],
                 "unit_count": snapshot_summary["unit_count"],
@@ -262,8 +262,8 @@ class DemoRunOrchestrator:
             return
         if not self._complete_run_if_quality_checks_pass(
             run,
-            completed_message="Learning package complete.",
-            completed_sidebar_event="Learning package ready",
+            completed_message="学习任务内容已生成完成。",
+            completed_sidebar_event="学习任务内容已准备完成",
         ):
             return
 
@@ -283,7 +283,7 @@ class DemoRunOrchestrator:
         target_card.status = "streaming"
         target_card.error = None
         run.updated_at = now
-        run.append_sidebar_event(f"Refreshing card: {target_card.title}")
+        run.append_sidebar_event(f"正在刷新卡片：{target_card.title}")
         self._run_repository.save(run)
         self._append_event(
             run_id,
@@ -292,7 +292,7 @@ class DemoRunOrchestrator:
             {
                 "stage_id": target_stage_id,
                 "card_id": target_card.card_id,
-                "message": "Refreshing this card.",
+                "message": "正在刷新这张卡片。",
             },
             now,
         )
@@ -312,7 +312,7 @@ class DemoRunOrchestrator:
             [refreshed_card if card.card_id == card_id else card for card in stage_cards],
         )
         run.updated_at = datetime.now(UTC).isoformat()
-        run.append_sidebar_event(f"Card refreshed: {refreshed_card.title}")
+        run.append_sidebar_event(f"鍗＄墖宸插埛鏂帮細{refreshed_card.title}")
         self._run_repository.save(run)
         self._append_event(
             run_id,
@@ -321,7 +321,7 @@ class DemoRunOrchestrator:
             {
                 "stage_id": target_stage_id,
                 "card": refreshed_card.to_dict(),
-                "message": "Card refreshed.",
+                "message": "卡片已刷新。",
             },
             run.updated_at,
         )
@@ -330,7 +330,7 @@ class DemoRunOrchestrator:
             "card_id": refreshed_card.card_id,
             "stage_id": target_stage_id,
             "status": "accepted",
-            "message": "card regeneration started",
+            "message": "已开始重新生成卡片。",
             "updated_at": run.updated_at,
         }
 
@@ -353,7 +353,7 @@ class DemoRunOrchestrator:
                 message,
             )
         run.updated_at = now
-        run.append_sidebar_event("Applying followup to current stage")
+        run.append_sidebar_event("姝ｅ湪灏嗚拷闂俊鎭簲鐢ㄥ埌褰撳墠闃舵")
 
         stage_cards = list(run.cards_by_stage.get(stage_id, []))
         refreshed_cards: list[ResourceCard] = []
@@ -371,7 +371,7 @@ class DemoRunOrchestrator:
             "profile_updated",
             "profile_stage",
             {
-                "message": "Learner profile updated from followup.",
+                "message": "学习者画像已根据追问更新。",
                 "student_id": run.student_id,
                 "changes": self._latest_profile_changes(run),
             },
@@ -386,15 +386,15 @@ class DemoRunOrchestrator:
                 {
                     "stage_id": stage_id,
                     "card": card.to_dict(),
-                    "message": "Followup refreshed card.",
+                    "message": "追问后的卡片已刷新。",
                 },
                 run.updated_at,
             )
 
         self._complete_run_if_quality_checks_pass(
             run,
-            completed_message="Followup update complete.",
-            completed_sidebar_event="Followup applied",
+            completed_message="追问后的内容更新已完成。",
+            completed_sidebar_event="追问结果已应用",
         )
 
     async def answer_tutor_question(self, run_id: str, *, message: str) -> None:
@@ -416,8 +416,8 @@ class DemoRunOrchestrator:
         run.updated_at = now
         stage_id = run.current_stage
         triggered_cards = await self._generate_tutor_cards_for_message(run, message=message)
-        tutor_message = f"Tutor answer placeholder: {message}"
-        run.append_sidebar_event("Tutor question answered")
+        tutor_message = f"已根据你的追问生成辅导回答：{message}"
+        run.append_sidebar_event("辅导回答已完成")
         self._run_repository.save(run)
         self._append_event(
             run_id,
@@ -436,7 +436,7 @@ class DemoRunOrchestrator:
             "run_completed",
             "tutor_stage",
             {
-                "message": "Tutor answer complete.",
+                "message": "辅导回答已完成。",
                 "status": "completed",
                 "mode": "tutor_question",
                 "current_stage": stage_id,
@@ -483,7 +483,7 @@ class DemoRunOrchestrator:
             {
                 "stage_id": stage_id,
                 "card": card.to_dict(),
-                "message": "Tutor requested card ready.",
+                "message": "辅导请求对应的卡片已准备完成。",
             },
             run.updated_at,
         )
@@ -525,13 +525,13 @@ class DemoRunOrchestrator:
         now = datetime.now(UTC).isoformat()
         run.status = "streaming"
         run.updated_at = now
-        run.append_sidebar_event("Profile analysis started")
+        run.append_sidebar_event("学习者画像分析开始")
         self._run_repository.save(run)
         self._append_event(
             run_id,
             "run_status",
             "system",
-            {"status": "streaming", "current_stage": stage_id, "message": "Preparing your learning package."},
+            {"status": "streaming", "current_stage": stage_id, "message": "正在准备本次学习任务内容。"},
             now,
         )
         await asyncio.sleep(0.35)
@@ -541,14 +541,14 @@ class DemoRunOrchestrator:
             return
         now = datetime.now(UTC).isoformat()
         run.updated_at = now
-        run.append_sidebar_event("Learner profile ready")
+        run.append_sidebar_event("学习者画像已生成")
         self._run_repository.save(run)
         self._append_event(
             run_id,
             "profile_ready",
             "profile_stage",
             {
-                "message": "Learner profile prepared.",
+                "message": "学习者画像已准备完成。",
                 "learner_profile": run.learner_profile,
             },
             now,
@@ -569,14 +569,14 @@ class DemoRunOrchestrator:
         snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         now = datetime.now(UTC).isoformat()
         run.updated_at = now
-        run.append_sidebar_event("Knowledge snapshot frozen")
+        run.append_sidebar_event("知识检索快照已冻结")
         self._run_repository.save(run)
         self._append_event(
             run_id,
             "snapshot_frozen",
             "retrieval_stage",
             {
-                "message": "Snapshot locked for this learning run.",
+                "message": "本次学习任务的知识检索快照已锁定。",
                 "snapshot_id": snapshot_summary["snapshot_id"],
                 "knowledge_version": snapshot_summary["knowledge_version"],
                 "unit_count": snapshot_summary["unit_count"],
@@ -596,8 +596,8 @@ class DemoRunOrchestrator:
             stage_id=stage_id,
             quality_task_id=graph["quality_task_id"],
             plan_task_id=graph["plan_task_id"],
-            completed_message="Learning package complete.",
-            completed_sidebar_event="Learning package ready",
+            completed_message="学习任务内容已生成完成。",
+            completed_sidebar_event="学习任务内容已准备完成",
         )
 
     async def _regenerate_card_via_queue(
@@ -622,7 +622,7 @@ class DemoRunOrchestrator:
         target_card.error = None
         run.status = "streaming"
         run.updated_at = now
-        run.append_sidebar_event(f"Refreshing card: {target_card.title}")
+        run.append_sidebar_event(f"正在刷新卡片：{target_card.title}")
         self._run_repository.save(run)
         self._append_event(
             run_id,
@@ -631,7 +631,7 @@ class DemoRunOrchestrator:
             {
                 "stage_id": target_stage_id,
                 "card_id": target_card.card_id,
-                "message": "Refreshing this card.",
+                "message": "正在刷新这张卡片。",
             },
             now,
         )
@@ -665,8 +665,8 @@ class DemoRunOrchestrator:
                 stage_id=target_stage_id,
                 quality_task_id=None,
                 plan_task_id=None,
-                completed_message="Card refresh complete.",
-                completed_sidebar_event="Card refresh complete",
+                completed_message="卡片刷新已完成。",
+                completed_sidebar_event="卡片刷新已完成",
             )
             return None
         refreshed_card, target_stage_id = self._find_card(run, card_id, stage_id=stage_id)
@@ -674,7 +674,7 @@ class DemoRunOrchestrator:
             return None
 
         run.updated_at = datetime.now(UTC).isoformat()
-        run.append_sidebar_event(f"Card refreshed: {refreshed_card.title}")
+        run.append_sidebar_event(f"卡片已刷新：{refreshed_card.title}")
         self._run_repository.save(run)
         self._append_event(
             run_id,
@@ -683,7 +683,7 @@ class DemoRunOrchestrator:
             {
                 "stage_id": target_stage_id,
                 "card": refreshed_card.to_dict(),
-                "message": "Card refreshed.",
+                "message": "卡片已刷新。",
             },
             run.updated_at,
         )
@@ -692,15 +692,15 @@ class DemoRunOrchestrator:
             stage_id=target_stage_id,
             quality_task_id=None,
             plan_task_id=None,
-            completed_message="Card refresh complete.",
-            completed_sidebar_event="Card refresh complete",
+            completed_message="卡片刷新已完成。",
+            completed_sidebar_event="卡片刷新已完成",
         )
         return {
             "run_id": run_id,
             "card_id": refreshed_card.card_id,
             "stage_id": target_stage_id,
             "status": "accepted",
-            "message": "card regeneration started",
+            "message": "已开始重新生成卡片。",
             "updated_at": run.updated_at,
         }
 
@@ -723,7 +723,7 @@ class DemoRunOrchestrator:
             )
         run.learner_profile["followup_message"] = message
         run.retrieval_snapshot_summary = None
-        run.append_sidebar_event("Applying followup to current stage")
+        run.append_sidebar_event("正在将追问应用到当前阶段")
         self._run_repository.save(run)
         self._sync_student_profile(run, source="followup")
         self._append_event(
@@ -731,7 +731,7 @@ class DemoRunOrchestrator:
             "profile_updated",
             "profile_stage",
             {
-                "message": "Learner profile updated from followup.",
+                "message": "学习者画像已根据追问更新。",
                 "student_id": run.student_id,
                 "changes": self._latest_profile_changes(run),
             },
@@ -754,14 +754,14 @@ class DemoRunOrchestrator:
         snapshot_summary = self._snapshot_summary_to_mapping(run.retrieval_snapshot_summary)
         snapshot_event_at = datetime.now(UTC).isoformat()
         run.updated_at = snapshot_event_at
-        run.append_sidebar_event("Knowledge snapshot frozen")
+        run.append_sidebar_event("知识检索快照已冻结")
         self._run_repository.save(run)
         self._append_event(
             run_id,
             "snapshot_frozen",
             "retrieval_stage",
             {
-                "message": "Snapshot locked for this learning run.",
+                "message": "本次学习任务的知识检索快照已锁定。",
                 "snapshot_id": snapshot_summary["snapshot_id"],
                 "knowledge_version": snapshot_summary["knowledge_version"],
                 "unit_count": snapshot_summary["unit_count"],
@@ -773,15 +773,15 @@ class DemoRunOrchestrator:
             run_id,
             stage_id=stage_id,
             plan_task_id=graph["plan_task_id"],
-            card_message="Followup refreshed card.",
+            card_message="追问后的卡片已刷新。",
         )
         await self._finalize_graph_run(
             run_id,
             stage_id=stage_id,
             quality_task_id=graph["quality_task_id"],
             plan_task_id=graph["plan_task_id"],
-            completed_message="Followup update complete.",
-            completed_sidebar_event="Followup applied",
+            completed_message="追问后的内容更新已完成。",
+            completed_sidebar_event="追问结果已应用",
         )
 
     def _save_task(self, task: QueueTask) -> QueueTask:
@@ -953,14 +953,14 @@ class DemoRunOrchestrator:
 
             now = datetime.now(UTC).isoformat()
             run.updated_at = now
-            run.append_sidebar_event("Stage plan generated")
+            run.append_sidebar_event("学习路径已生成")
             self._run_repository.save(run)
             self._append_event(
                 run_id,
                 "path_ready",
                 "planning_stage",
                 {
-                    "message": "Learning path generated.",
+                    "message": "学习路径已生成。",
                     "learning_path": run.learning_path,
                 },
                 now,
@@ -1000,11 +1000,11 @@ class DemoRunOrchestrator:
         if plan_task_id is not None:
             plan_task = self._task_repository.get(plan_task_id)
             if plan_task is not None and plan_task.status == "failed":
-                message = self._task_error_message(plan_task.error, "Planning failed.")
+                message = self._task_error_message(plan_task.error, "学习路径规划失败。")
                 sidebar_event = (
-                    "Planning failed: insufficient grounded retrieval"
+                    "学习路径规划失败：知识依据不足"
                     if "grounded" in message.lower()
-                    else f"Planning failed: {message}"
+                    else f"学习路径规划失败：{message}"
                 )
                 run.learning_path = None
                 self._mark_run_terminal(
@@ -1050,14 +1050,14 @@ class DemoRunOrchestrator:
                     status="partial_completed",
                     event_type="run_completed",
                     stage="system",
-                    message="Learning package partially completed.",
-                    sidebar_event="Learning package partially ready",
+                    message="学习任务内容已部分生成完成。",
+                    sidebar_event="学习任务内容已部分准备完成",
                     failure={
                         "source": failure_task.task_type,
                         "task_id": failure_task.task_id,
                         "message": self._task_error_message(
                             failure_task.error,
-                            "One or more card generations did not succeed.",
+                            "一张或多张卡片未能成功生成。",
                         ),
                     },
                 )
@@ -1066,7 +1066,7 @@ class DemoRunOrchestrator:
             if quality_task is not None and quality_task.status in {"failed", "cancelled", "timed_out"}:
                 message = self._task_error_message(
                     quality_task.error,
-                    "Quality validation failed.",
+                    "质量校验未通过。",
                 )
                 self._mark_run_terminal(
                     run,
@@ -1074,7 +1074,7 @@ class DemoRunOrchestrator:
                     event_type="run_failed",
                     stage="quality_check_stage",
                     message=message,
-                    sidebar_event="Quality validation failed",
+                    sidebar_event="质量校验未通过",
                     failure={"source": "quality_check_task", "task_id": quality_task.task_id, "message": message},
                 )
                 return
@@ -1128,275 +1128,265 @@ class DemoRunOrchestrator:
 
     def _build_initial_cards(self, run_id: str, stage_id: str, retrieval_snapshot_summary: dict) -> list[ResourceCard]:
         snapshot_id = retrieval_snapshot_summary.get("snapshot_id", "")
-        learning_path_card = ResourceCard(
-            card_id=f"card_{uuid4().hex[:10]}",
-            run_id=run_id,
-            stage_id=stage_id,
-            card_type="learning_path",
-            title="Your current study path",
-            subtitle="This path explains what to learn first and why the order matters.",
-            status="ready",
-            priority="structural",
-            default_expanded=False,
-            retryable=False,
-            summary_tags=["path", "sequence", "study-plan"],
-            citations=[
-                {
-                    "unit_id": "graph-bfs-vs-dfs-concept-v1",
-                    "version": "2026-05-09.1",
-                    "label": "BFS vs DFS core differences",
-                    "reason": "Used to justify the first-stage focus on concept separation.",
-                }
-            ],
-            source_snapshot_ids=[snapshot_id],
-            actions=[],
-            body={
-                "body_type": "learning_path_body",
-                "path_title": "Clarify traversal vs search, then reinforce with practice and code",
-                "estimated_total_time": "18 minutes",
-                "current_stage_index": 1,
-                "stages": [
+        return [
+            ResourceCard(
+                card_id=f"card_{uuid4().hex[:10]}",
+                run_id=run_id,
+                stage_id=stage_id,
+                card_type="learning_path",
+                title="当前学习路径",
+                subtitle="这条路径会说明你现在应该先学什么，以及为什么按这个顺序推进。",
+                status="ready",
+                priority="structural",
+                default_expanded=False,
+                retryable=False,
+                summary_tags=["path", "sequence", "study-plan"],
+                citations=[
                     {
-                        "stage_id": stage_id,
-                        "label": "Clarify core distinctions",
-                        "status": "current",
-                        "goal": "Separate traversal mechanics from search strategy.",
-                    },
-                    {
-                        "stage_id": "stage_2_practice",
-                        "label": "Practice and validate",
-                        "status": "upcoming",
-                        "goal": "Use short exercises to confirm the concepts are stable.",
-                    },
-                ],
-                "first_action": "Read the explanation card, then inspect the concept map before attempting the exercises.",
-                "why_this_order": "Your current gap is conceptual confusion first, not coding mechanics first.",
-            },
-        )
-
-        explainer_card = ResourceCard(
-            card_id=f"card_{uuid4().hex[:10]}",
-            run_id=run_id,
-            stage_id=stage_id,
-            card_type="concept_explainer",
-            title="Why trees and graphs get mixed together",
-            subtitle="This first stage builds a clean mental model for traversal vs search.",
-            status="ready",
-            priority="primary",
-            default_expanded=True,
-            retryable=True,
-            summary_tags=["tree", "graph", "BFS", "DFS"],
-            citations=[
-                {
-                    "unit_id": "graph-bfs-vs-dfs-concept-v1",
-                    "version": "2026-05-09.1",
-                    "label": "BFS vs DFS core differences",
-                    "reason": "Used to explain why traversal and search patterns get confused.",
-                }
-            ],
-            source_snapshot_ids=[snapshot_id],
-            actions=[
-                {
-                    "action_id": "regenerate-card",
-                    "label": "Refresh this explanation",
-                    "kind": "regenerate_card",
-                }
-            ],
-            body={
-                "body_type": "concept_explainer_body",
-                "diagnosis": {
-                    "weak_point_summary": "You are currently mixing tree traversal order with graph search strategy.",
-                    "why_this_happens": "You remember parts of the vocabulary, but the access order, data structure, and use case are not yet connected into one model.",
-                },
-                "core_explanation": {
-                    "headline": "Separate level-by-level expansion from depth-first path exploration",
-                    "paragraphs": [
-                        "Level-order traversal and BFS both move outward in layers and usually rely on a queue.",
-                        "Preorder traversal and DFS both feel like diving down a path first, but they are not identical because the structures and visitation moments differ.",
-                    ],
-                },
-                "key_points": [
-                    "BFS emphasizes level expansion",
-                    "DFS emphasizes dive first, backtrack later",
-                    "Tree traversal also depends on where you record visit order",
-                ],
-                "common_traps": [
-                    "Treating left-right child order as if it were level order",
-                    "Memorizing DFS and recursion templates as one identical behavior",
-                ],
-                "mini_example": {
-                    "prompt": "Why does level-order traversal feel closer to BFS than preorder traversal?",
-                    "answer": "Because it expands layer by layer and usually relies on a queue rather than committing to one deep path first.",
-                },
-                "next_bridge": "Next we connect the concepts to practice so the distinction sticks under pressure.",
-            },
-        )
-
-        knowledge_map_card = ResourceCard(
-            card_id=f"card_{uuid4().hex[:10]}",
-            run_id=run_id,
-            stage_id=stage_id,
-            card_type="knowledge_map",
-            title="Map the relationship between traversal and search",
-            subtitle="Use this concept graph to keep level expansion and deep exploration separate.",
-            status="ready",
-            priority="secondary",
-            default_expanded=False,
-            retryable=True,
-            summary_tags=["map", "BFS", "DFS", "traversal"],
-            citations=[
-                {
-                    "unit_id": "graph-bfs-vs-dfs-concept-v1",
-                    "version": "2026-05-09.1",
-                    "label": "BFS vs DFS core differences",
-                    "reason": "Used to structure the graph relationships and focus nodes.",
-                }
-            ],
-            source_snapshot_ids=[snapshot_id],
-            actions=[
-                {
-                    "action_id": "regenerate-card",
-                    "label": "Refresh this concept map",
-                    "kind": "regenerate_card",
-                }
-            ],
-            body={
-                "body_type": "knowledge_map_body",
-                "map_title": "Traversal and search relationship map",
-                "map_mode": "concept_graph",
-                "nodes": [
-                    {"id": "bfs", "label": "BFS", "kind": "method"},
-                    {"id": "dfs", "label": "DFS", "kind": "method"},
-                    {"id": "level_order", "label": "Level-order traversal", "kind": "concept"},
-                    {"id": "preorder", "label": "Preorder traversal", "kind": "concept"},
-                    {"id": "queue", "label": "Queue", "kind": "structure"},
-                    {"id": "stack", "label": "Stack / recursion", "kind": "structure"},
-                ],
-                "edges": [
-                    {"from": "level_order", "to": "bfs", "label": "resembles"},
-                    {"from": "preorder", "to": "dfs", "label": "resembles"},
-                    {"from": "bfs", "to": "queue", "label": "uses"},
-                    {"from": "dfs", "to": "stack", "label": "uses"},
-                ],
-                "focus_nodes": ["bfs", "dfs", "level_order", "preorder"],
-                "reading_hint": "Focus on the difference between layer expansion and path-first exploration.",
-            },
-        )
-
-        practice_card = ResourceCard(
-            card_id=f"card_{uuid4().hex[:10]}",
-            run_id=run_id,
-            stage_id=stage_id,
-            card_type="practice_set",
-            title="Try 2 short checks to separate BFS and DFS",
-            subtitle="This stage turns the conceptual distinction into an action you can repeat.",
-            status="ready",
-            priority="action",
-            default_expanded=True,
-            retryable=True,
-            summary_tags=["practice", "BFS", "DFS"],
-            citations=[
-                {
-                    "unit_id": "graph-bfs-concept-v1",
-                    "version": "2026-05-09.1",
-                    "label": "Breadth-first search in graphs",
-                    "reason": "Used to shape layer-by-layer exercises.",
-                },
-                {
-                    "unit_id": "graph-dfs-concept-v1",
-                    "version": "2026-05-09.1",
-                    "label": "Depth-first search in graphs",
-                    "reason": "Used to shape dive-then-backtrack exercises.",
-                },
-            ],
-            source_snapshot_ids=[snapshot_id],
-            actions=[
-                {
-                    "action_id": "regenerate-card",
-                    "label": "Refresh this practice set",
-                    "kind": "regenerate_card",
-                }
-            ],
-            body={
-                "body_type": "practice_set_body",
-                "goal": "Use the smallest possible exercise set to verify whether you can separate layered expansion from deep path exploration.",
-                "difficulty": "foundation",
-                "questions": [
-                    {
-                        "question_id": "q_bfs_001",
-                        "type": "single_answer",
-                        "prompt": "In an unweighted graph, which search is usually preferred when the goal is the fewest number of steps?",
-                        "options": ["BFS", "DFS"],
-                        "answer": "BFS",
-                        "hint": "Think about which method naturally expands one layer at a time.",
-                    },
-                    {
-                        "question_id": "q_dfs_002",
-                        "type": "short_answer",
-                        "prompt": "Why is DFS a better fit when you want to go as far as possible down one route before backing up?",
-                        "hint": "Explain it using recursion or an explicit stack.",
-                    },
-                ],
-                "success_criteria": "You can explain both the data structure used and the difference in visit order.",
-                "next_bridge": "After the practice check, revisit the key idea and see whether your explanation still matches it.",
-            },
-        )
-
-        code_demo_card = ResourceCard(
-            card_id=f"card_{uuid4().hex[:10]}",
-            run_id=run_id,
-            stage_id=stage_id,
-            card_type="code_demo",
-            title="Anchor the distinction in code",
-            subtitle="A minimal code example shows why visit position and data structure both matter.",
-            status="ready",
-            priority="implementation",
-            default_expanded=False,
-            retryable=True,
-            summary_tags=["code", "cpp", "preorder", "queue"],
-            citations=[
-                {
-                    "unit_id": "tree-preorder-traversal-concept-v1",
-                    "version": "2026-05-09.1",
-                    "label": "Preorder traversal",
-                    "reason": "Used to explain where the visit step belongs.",
-                }
-            ],
-            source_snapshot_ids=[snapshot_id],
-            actions=[
-                {
-                    "action_id": "regenerate-card",
-                    "label": "Refresh this code demo",
-                    "kind": "regenerate_card",
-                }
-            ],
-            body={
-                "body_type": "code_demo_body",
-                "language": "cpp",
-                "scenario": "Use the smallest recursive template to demonstrate preorder traversal.",
-                "snippet": "void preorder(TreeNode* root) {\n  if (!root) return;\n  visit(root);\n  preorder(root->left);\n  preorder(root->right);\n}",
-                "line_notes": [
-                    {
-                        "line_ref": "visit(root);",
-                        "note": "This line makes the traversal preorder rather than inorder or postorder.",
+                        "unit_id": "graph-bfs-vs-dfs-concept-v1",
+                        "version": "2026-05-09.1",
+                        "label": "BFS 与 DFS 的核心区别",
+                        "reason": "用于支撑本阶段先厘清概念区别的学习安排。",
                     }
                 ],
-                "implementation_focus": [
-                    "base case first",
-                    "visit before recursive descent",
-                    "left and right subtree order",
+                source_snapshot_ids=[snapshot_id],
+                actions=[],
+                body={
+                    "body_type": "learning_path_body",
+                    "path_title": "先厘清遍历与搜索，再用练习和代码巩固",
+                    "estimated_total_time": "18 分钟",
+                    "current_stage_index": 1,
+                    "stages": [
+                        {
+                            "stage_id": stage_id,
+                            "label": "先厘清核心区别",
+                            "status": "current",
+                            "goal": "先把遍历机制和搜索策略分开理解。",
+                        },
+                        {
+                            "stage_id": "stage_2_practice",
+                            "label": "练习并验证",
+                            "status": "upcoming",
+                            "goal": "用短练习确认这些概念已经稳定下来。",
+                        },
+                    ],
+                    "first_action": "先看讲解卡，再看关系图，最后做练习。",
+                    "why_this_order": "你当前的主要问题是概念混淆，不是代码细节。",
+                },
+            ),
+            ResourceCard(
+                card_id=f"card_{uuid4().hex[:10]}",
+                run_id=run_id,
+                stage_id=stage_id,
+                card_type="concept_explainer",
+                title="为什么树的遍历和图的搜索容易混淆",
+                subtitle="这一阶段先帮你建立‘遍历’和‘搜索’之间清晰稳定的认知框架。",
+                status="ready",
+                priority="primary",
+                default_expanded=True,
+                retryable=True,
+                summary_tags=["tree", "graph", "BFS", "DFS"],
+                citations=[
+                    {
+                        "unit_id": "graph-bfs-vs-dfs-concept-v1",
+                        "version": "2026-05-09.1",
+                        "label": "BFS 与 DFS 的核心区别",
+                        "reason": "用于解释为什么遍历与搜索模式容易被混淆。",
+                    }
                 ],
-                "common_bug": "Placing visit between the recursive calls turns the pattern into inorder traversal.",
-                "next_bridge": "After reading this code, return to the practice card and explain the order in plain language.",
-            },
-        )
-
-        return [
-            learning_path_card,
-            explainer_card,
-            knowledge_map_card,
-            practice_card,
-            code_demo_card,
+                source_snapshot_ids=[snapshot_id],
+                actions=[
+                    {
+                        "action_id": "regenerate-card",
+                        "label": "刷新这张讲解卡",
+                        "kind": "regenerate_card",
+                    }
+                ],
+                body={
+                    "body_type": "concept_explainer_body",
+                    "diagnosis": {
+                        "weak_point_summary": "你当前容易把树的遍历顺序和图的搜索策略混在一起。",
+                        "why_this_happens": "你记住了术语，但访问顺序、数据结构和使用场景还没有真正连成整体。",
+                    },
+                    "core_explanation": {
+                        "headline": "把按层扩展和沿路径深入这两种思路分开",
+                        "paragraphs": [
+                            "层序遍历和 BFS 都更强调一层一层向外扩展，而且通常依赖队列推进。",
+                            "先序遍历和 DFS 都带有‘先沿一条路径深入’的感觉，但二者并不完全相同，因为结构背景和访问时机并不一致。",
+                        ],
+                    },
+                    "key_points": [
+                        "BFS 更强调按层扩展",
+                        "DFS 更强调先深入再回退",
+                        "树的遍历还取决于你把访问动作放在什么位置",
+                    ],
+                    "common_traps": [
+                        "把左右孩子访问顺序误当成按层遍历",
+                        "把 DFS 和递归模板机械地当成完全相同的行为",
+                    ],
+                    "mini_example": {
+                        "prompt": "为什么层序遍历会比先序遍历更接近 BFS？",
+                        "answer": "因为它按层扩展，而且通常依赖队列，而不是先沿单一路径深入。",
+                    },
+                    "next_bridge": "下一步把这些概念带进练习里，帮助你在考试压力下也能稳定区分。",
+                },
+            ),
+            ResourceCard(
+                card_id=f"card_{uuid4().hex[:10]}",
+                run_id=run_id,
+                stage_id=stage_id,
+                card_type="knowledge_map",
+                title="梳理遍历与搜索之间的关系图",
+                subtitle="用关系图把按层扩展与沿路径深入这两种思路清楚地区分开。",
+                status="ready",
+                priority="secondary",
+                default_expanded=False,
+                retryable=True,
+                summary_tags=["map", "BFS", "DFS", "traversal"],
+                citations=[
+                    {
+                        "unit_id": "graph-bfs-vs-dfs-concept-v1",
+                        "version": "2026-05-09.1",
+                        "label": "BFS 与 DFS 的核心区别",
+                        "reason": "用于组织概念关系，并突出本阶段的重点节点。",
+                    }
+                ],
+                source_snapshot_ids=[snapshot_id],
+                actions=[
+                    {
+                        "action_id": "regenerate-card",
+                        "label": "刷新这张关系图",
+                        "kind": "regenerate_card",
+                    }
+                ],
+                body={
+                    "body_type": "knowledge_map_body",
+                    "map_title": "遍历与搜索关系图",
+                    "map_mode": "concept_graph",
+                    "nodes": [
+                        {"id": "bfs", "label": "BFS", "kind": "method"},
+                        {"id": "dfs", "label": "DFS", "kind": "method"},
+                        {"id": "level_order", "label": "层序遍历", "kind": "concept"},
+                        {"id": "preorder", "label": "先序遍历", "kind": "concept"},
+                        {"id": "queue", "label": "队列", "kind": "structure"},
+                        {"id": "stack", "label": "栈 / 递归", "kind": "structure"},
+                    ],
+                    "edges": [
+                        {"from": "level_order", "to": "bfs", "label": "更接近"},
+                        {"from": "preorder", "to": "dfs", "label": "更接近"},
+                        {"from": "bfs", "to": "queue", "label": "使用"},
+                        {"from": "dfs", "to": "stack", "label": "使用"},
+                    ],
+                    "focus_nodes": ["bfs", "dfs", "level_order", "preorder"],
+                    "reading_hint": "重点关注按层扩展和路径优先探索之间的区别。",
+                },
+            ),
+            ResourceCard(
+                card_id=f"card_{uuid4().hex[:10]}",
+                run_id=run_id,
+                stage_id=stage_id,
+                card_type="practice_set",
+                title="用短练习区分 BFS 和 DFS",
+                subtitle="把概念上的区别转成可以反复练习的动作。",
+                status="ready",
+                priority="action",
+                default_expanded=True,
+                retryable=True,
+                summary_tags=["practice", "BFS", "DFS"],
+                citations=[
+                    {
+                        "unit_id": "graph-bfs-concept-v1",
+                        "version": "2026-05-09.1",
+                        "label": "图中的广度优先搜索",
+                        "reason": "用于设计按层推进的练习题。",
+                    },
+                    {
+                        "unit_id": "graph-dfs-concept-v1",
+                        "version": "2026-05-09.1",
+                        "label": "图中的深度优先搜索",
+                        "reason": "用于设计先深入再回退的练习题。",
+                    },
+                ],
+                source_snapshot_ids=[snapshot_id],
+                actions=[
+                    {
+                        "action_id": "regenerate-card",
+                        "label": "刷新这组练习",
+                        "kind": "regenerate_card",
+                    }
+                ],
+                body={
+                    "body_type": "practice_set_body",
+                    "goal": "用尽量小的一组练习，检查你是否已经能区分按层扩展和路径优先探索。",
+                    "difficulty": "基础",
+                    "questions": [
+                        {
+                            "question_id": "q_bfs_001",
+                            "type": "single_answer",
+                            "prompt": "在无权图中，如果目标是找到最少步数路径，通常更适合选择哪一种搜索方式？",
+                            "options": ["BFS", "DFS"],
+                            "answer": "BFS",
+                            "hint": "想一想哪一种方法天然会一层一层向外扩展。",
+                        },
+                        {
+                            "question_id": "q_dfs_002",
+                            "type": "short_answer",
+                            "prompt": "如果你希望先沿着一条路径尽可能深入，再回退探索其他分支，为什么 DFS 更合适？",
+                            "hint": "试着结合递归或显式栈来解释。",
+                        },
+                    ],
+                    "success_criteria": "你能同时解释所用数据结构，以及两种方法在访问顺序上的区别。",
+                    "next_bridge": "做完这组练习后，再回到关键概念，检查自己的解释是否一致。",
+                },
+            ),
+            ResourceCard(
+                card_id=f"card_{uuid4().hex[:10]}",
+                run_id=run_id,
+                stage_id=stage_id,
+                card_type="code_demo",
+                title="用代码示例固定关键区别",
+                subtitle="用最小代码示例说明访问时机和数据结构为什么同样重要。",
+                status="ready",
+                priority="implementation",
+                default_expanded=False,
+                retryable=True,
+                summary_tags=["code", "cpp", "preorder", "queue"],
+                citations=[
+                    {
+                        "unit_id": "tree-preorder-traversal-concept-v1",
+                        "version": "2026-05-09.1",
+                        "label": "先序遍历",
+                        "reason": "用于解释访问动作应该放在什么位置。",
+                    }
+                ],
+                source_snapshot_ids=[snapshot_id],
+                actions=[
+                    {
+                        "action_id": "regenerate-card",
+                        "label": "刷新这段代码示例",
+                        "kind": "regenerate_card",
+                    }
+                ],
+                body={
+                    "body_type": "code_demo_body",
+                    "language": "cpp",
+                    "scenario": "用最小递归模板演示先序遍历。",
+                    "snippet": "void preorder(TreeNode* root) {\n  if (!root) return;\n  visit(root);\n  preorder(root->left);\n  preorder(root->right);\n}",
+                    "line_notes": [
+                        {
+                            "line_ref": "visit(root);",
+                            "note": "这一行决定了当前遍历顺序是先序，而不是中序或后序。",
+                        }
+                    ],
+                    "implementation_focus": [
+                        "先写递归终止条件",
+                        "先访问再递归下降",
+                        "明确左右子树访问顺序",
+                    ],
+                    "common_bug": "如果把 visit 放到两次递归调用之间，就会把逻辑改成中序遍历。",
+                    "next_bridge": "看完代码后，回到练习卡，用自己的话解释这种访问顺序。",
+                },
+            ),
         ]
 
     def _build_regenerated_card(
@@ -1413,31 +1403,31 @@ class DemoRunOrchestrator:
         if card.card_type == "concept_explainer":
             key_points = list(body.get("key_points", []))
             key_points.append(
-                f"Refresh {refresh_count}: verify visit order first, then map it to a queue or stack.",
+                f"第 {refresh_count} 次刷新：先确认访问顺序，再判断它更对应队列还是栈。",
             )
             body["key_points"] = key_points[-4:]
-            body["next_bridge"] = "After the refresh, restate the distinction out loud and then retry one question."
+            body["next_bridge"] = "刷新后请先口头复述这一区别，再重新做一道小题。"
         elif card.card_type == "practice_set":
             questions = list(body.get("questions", []))
             questions.append(
                 {
                     "question_id": f"q_refresh_{refresh_count:03d}",
                     "type": "short_answer",
-                    "prompt": "Describe the core difference between BFS and DFS in one sentence.",
-                    "hint": "Use layer-by-layer expansion versus deep-path exploration.",
+                    "prompt": "请用一句话说明 BFS 和 DFS 的核心区别。",
+                    "hint": "试着用‘按层扩展’和‘沿路径深入’来组织答案。",
                 }
             )
             body["questions"] = questions[-3:]
-            body["next_bridge"] = "Use the refreshed question set, then compare your answer with the explanation card."
+            body["next_bridge"] = "完成刷新后的练习后，再回到讲解卡对照自己的答案。"
         else:
-            body["refresh_note"] = f"Refresh {refresh_count} complete."
+            body["refresh_note"] = f"第 {refresh_count} 次刷新已完成。"
 
         return ResourceCard(
             card_id=card.card_id,
             run_id=run_id,
             stage_id=card.stage_id,
             card_type=card.card_type,
-            title=f"{card.title} · refresh {refresh_count}",
+            title=f"{card.title} · 第 {refresh_count} 次刷新",
             subtitle=card.subtitle,
             status="ready",
             priority=card.priority,
@@ -1464,15 +1454,15 @@ class DemoRunOrchestrator:
         body["followup_updated_at"] = datetime.now(UTC).isoformat()
 
         if card.card_type == "concept_explainer":
-            body["next_bridge"] = f"Followup focus applied: {followup_message}"
+            body["next_bridge"] = f"已根据你的追问调整重点：{followup_message}"
         elif card.card_type == "practice_set":
             questions = list(body.get("questions", []))
             questions.append(
                 {
                     "question_id": f"q_followup_{index:03d}",
                     "type": "short_answer",
-                    "prompt": f"Use this followup to guide your answer: {followup_message}",
-                    "hint": "Tie your response back to the new emphasis in the followup.",
+                    "prompt": f"请结合这条追问来组织你的回答：{followup_message}",
+                    "hint": "把你的回答和这次追问强调的新重点联系起来。",
                 }
             )
             body["questions"] = questions[-3:]
@@ -1482,7 +1472,7 @@ class DemoRunOrchestrator:
             run_id=run_id,
             stage_id=card.stage_id,
             card_type=card.card_type,
-            title=f"{card.title} · followup update",
+            title=f"{card.title} · 追问更新版",
             subtitle=card.subtitle,
             status="ready",
             priority=card.priority,
@@ -1522,7 +1512,7 @@ class DemoRunOrchestrator:
         except ValueError as exc:
             run.status = "failed"
             run.updated_at = now
-            run.append_sidebar_event("Quality validation failed")
+            run.append_sidebar_event("质量校验未通过")
             self._run_repository.save(run)
             self._append_event(
                 run.run_id,
@@ -1561,7 +1551,7 @@ class DemoRunOrchestrator:
         except ValueError as exc:
             run.status = "failed"
             run.updated_at = now
-            run.append_sidebar_event("Quality validation failed")
+            run.append_sidebar_event("质量校验未通过")
             self._run_repository.save(run)
             self._append_event(
                 run.run_id,
@@ -1616,3 +1606,4 @@ class DemoRunOrchestrator:
         if isinstance(snapshot_summary, RetrievalSnapshot):
             return snapshot_summary
         return RetrievalSnapshot.from_mapping(dict(snapshot_summary))
+

@@ -54,6 +54,7 @@ class TestFollowupQualityGate(unittest.TestCase):
         self.assertEqual(updated_run["status"], "failed")
         self.assertEqual(events[-1]["event_type"], "run_failed")
         self.assertIn("citations", events[-1]["payload"]["message"])
+        self.assertEqual(updated_run["sidebar_summary"]["latest_key_events"][-1], "质量校验未通过")
 
 
 if __name__ == "__main__":

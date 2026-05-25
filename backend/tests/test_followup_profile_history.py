@@ -13,10 +13,10 @@ from app.dependencies import DependencyContainer
 
 class TestFollowupProfileHistory(unittest.TestCase):
     def test_followup_updates_student_profile_history(self) -> None:
-        container = DependencyContainer()
+        container = DependencyContainer(storage_mode="memory")
         result = container.create_run_service().execute(
             CreateRunCommand(
-                user_input="I need graph help.",
+                user_input="我需要图相关的学习帮助。",
                 goal_type="final-exam",
                 time_budget="7_days",
                 preferred_resource_style=["explanation"],
@@ -30,7 +30,7 @@ class TestFollowupProfileHistory(unittest.TestCase):
         asyncio.run(
             container.create_run_followup_handler().submit_followup(
                 result.run_id,
-                message="I want more code examples and I only have 3 days.",
+                message="我想要更多代码示例，而且我只有 3 天时间。",
             )
         )
 

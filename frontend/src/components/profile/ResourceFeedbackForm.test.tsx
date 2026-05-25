@@ -20,19 +20,19 @@ describe("ResourceFeedbackForm", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText(/resource type/i), {
+    fireEvent.change(screen.getByLabelText(/资源类型/i), {
       target: { value: "practice_set" },
     });
-    fireEvent.change(screen.getByLabelText(/helpfulness/i), {
+    fireEvent.change(screen.getByLabelText(/有帮助程度/i), {
       target: { value: "5" },
     });
-    fireEvent.change(screen.getByLabelText(/difficulty/i), {
+    fireEvent.change(screen.getByLabelText(/难度感受/i), {
       target: { value: "appropriate" },
     });
-    fireEvent.click(screen.getByLabelText(/want more like this/i));
-    fireEvent.click(screen.getByRole("button", { name: /submit feedback/i }));
+    fireEvent.click(screen.getByLabelText(/希望获得更多类似内容/i));
+    fireEvent.click(screen.getByRole("button", { name: /提交反馈/i }));
 
-    expect(screen.getByRole("button", { name: /submitting/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /提交中/i })).toBeDisabled();
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith({

@@ -1,18 +1,18 @@
 {
   "body_type": "code_demo_body",
   "language": "cpp",
-  "scenario": "Show preorder with a minimal recursive example.",
+  "scenario": "用一个最小递归示例说明先序遍历。",
   "snippet": "visit(root);",
   "line_notes": [
     {
       "line_ref": "visit(root);",
-      "note": "Visit before recursion."
+      "note": "先访问当前节点，再进入递归。"
     }
   ],
   "implementation_focus": [
-    "Visit position",
-    "Base case"
+    "访问动作放置位置",
+    "递归终止条件"
   ],
-  "common_bug": "Moving visit later changes the traversal.",
-  "next_bridge": "Compare the snippet with the practice card."
+  "common_bug": "如果把 visit 往后挪，遍历类型就会发生变化。",
+  "next_bridge": "把这段代码和练习卡对照起来理解。"
 }

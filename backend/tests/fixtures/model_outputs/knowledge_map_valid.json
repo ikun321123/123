@@ -1,6 +1,6 @@
 {
   "body_type": "knowledge_map_body",
-  "map_title": "Traversal and search relationship map",
+  "map_title": "遍历与搜索关系图",
   "map_mode": "concept_graph",
   "nodes": [
     {
@@ -18,12 +18,12 @@
     {
       "from": "bfs",
       "to": "dfs",
-      "label": "contrast"
+      "label": "对比"
     }
   ],
   "focus_nodes": [
     "bfs",
     "dfs"
   ],
-  "reading_hint": "Track layer expansion first."
+  "reading_hint": "先盯住按层扩展，再看深入路径的区别。"
 }

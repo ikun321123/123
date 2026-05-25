@@ -20,12 +20,11 @@ export function RunDetailPage({ run, events, tasks }: RunDetailPageProps) {
     <main className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Run detail</p>
-          <h1 className={styles.title}>Evidence Center</h1>
+          <p className={styles.eyebrow}>任务详情</p>
+          <h1 className={styles.title}>运行证据中心</h1>
           <p className={styles.runId}>{run.run_id}</p>
           <p className={styles.subtitle}>
-            Observable orchestration trail for the learner profile, retrieval snapshot,
-            planning tasks, generated cards, tutor events, and recovery states.
+            这里集中展示学习任务的画像、检索快照、规划任务、卡片生成、Tutor 事件与恢复轨迹。
           </p>
         </div>
         <span className={styles.statusBadge}>{run.status}</span>
@@ -33,29 +32,29 @@ export function RunDetailPage({ run, events, tasks }: RunDetailPageProps) {
 
       <section className={styles.summaryGrid} aria-labelledby="run-summary-heading">
         <h2 id="run-summary-heading" className={styles.panelTitle}>
-          Summary
+          概览
         </h2>
         <div className={styles.summaryItem}>
-          <p className={styles.summaryLabel}>Status</p>
-          <p className={styles.summaryValue}>Status: {run.status}</p>
+          <p className={styles.summaryLabel}>任务状态</p>
+          <p className={styles.summaryValue}>状态：{run.status}</p>
         </div>
         <div className={styles.summaryItem}>
-          <p className={styles.summaryLabel}>Current stage</p>
-          <p className={styles.summaryValue}>Current stage: {run.current_stage}</p>
+          <p className={styles.summaryLabel}>当前阶段</p>
+          <p className={styles.summaryValue}>阶段：{run.current_stage}</p>
         </div>
         <div className={styles.summaryItem}>
-          <p className={styles.summaryLabel}>Created</p>
-          <p className={styles.summaryValue}>{formatTimestamp(run.created_at) ?? "Unknown"}</p>
+          <p className={styles.summaryLabel}>创建时间</p>
+          <p className={styles.summaryValue}>{formatTimestamp(run.created_at) ?? "未知"}</p>
         </div>
         <div className={styles.summaryItem}>
-          <p className={styles.summaryLabel}>Task completion</p>
+          <p className={styles.summaryLabel}>任务完成数</p>
           <p className={styles.summaryValue}>{readyTaskCount}/{tasks.length}</p>
         </div>
       </section>
 
       <section aria-labelledby="run-events-heading" className={styles.panel}>
         <h2 id="run-events-heading" className={styles.panelTitle}>
-          Events
+          事件轨迹
         </h2>
         {events.length ? (
           <ul className={styles.timeline}>
@@ -64,19 +63,19 @@ export function RunDetailPage({ run, events, tasks }: RunDetailPageProps) {
                 <strong className={styles.eventType}>{event.event_type}</strong>
                 <span className={styles.eventMeta}>
                   {event.stage ? `${event.stage} · ` : ""}
-                  {event.created_at ?? "No timestamp"}
+                  {event.created_at ?? "无时间戳"}
                 </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className={styles.muted}>No events recorded yet.</p>
+          <p className={styles.muted}>暂无事件记录。</p>
         )}
       </section>
 
       <section aria-labelledby="run-tasks-heading" className={styles.panel}>
         <h2 id="run-tasks-heading" className={styles.panelTitle}>
-          Tasks
+          编排任务
         </h2>
         {tasks.length ? (
           <ul className={styles.taskList}>
@@ -91,13 +90,13 @@ export function RunDetailPage({ run, events, tasks }: RunDetailPageProps) {
             ))}
           </ul>
         ) : (
-          <p className={styles.muted}>No tasks recorded yet.</p>
+          <p className={styles.muted}>暂无编排任务记录。</p>
         )}
       </section>
 
       <footer className={styles.footer}>
-        <Link className={styles.footerLink} href="/">Back to workspace</Link>
-        <Link className={styles.footerLink} href={`/runs/${run.run_id}/profile`}>View learner profile</Link>
+        <Link className={styles.footerLink} href="/">返回学习工作台</Link>
+        <Link className={styles.footerLink} href={`/runs/${run.run_id}/profile`}>查看学习者画像</Link>
       </footer>
     </main>
   );

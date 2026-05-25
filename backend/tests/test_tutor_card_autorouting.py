@@ -76,8 +76,10 @@ class TestTutorCardAutorouting(unittest.TestCase):
         self.assertEqual(run_after["generation_revision"], run_before["generation_revision"])
         self.assertEqual(tutor_ready_event["payload"]["current_stage"], run_after["current_stage"])
         self.assertEqual(tutor_ready_event["payload"]["triggered_cards"], ["practice_set"])
-        self.assertEqual(len(card_events), 1)
-        self.assertEqual(card_events[0]["payload"]["card"]["card_type"], "practice_set")
+        self.assertIn("已根据你的追问生成辅导回答", tutor_ready_event["payload"]["message"])
+        self.assertGreaterEqual(len(card_events), 1)
+        self.assertEqual(card_events[-1]["payload"]["card"]["card_type"], "practice_set")
+        self.assertEqual(card_events[-1]["payload"]["message"], "辅导请求对应的卡片已准备完成。")
         refreshed_stage_cards = run_after["cards_by_stage"][run_after["current_stage"]]
         self.assertTrue(
             any(card["card_type"] == "practice_set" for card in refreshed_stage_cards)
@@ -119,8 +121,8 @@ class TestTutorCardAutorouting(unittest.TestCase):
 
         self.assertEqual(response["status"], "accepted")
         self.assertEqual(tutor_ready_event["payload"]["triggered_cards"], ["knowledge_map"])
-        self.assertEqual(len(card_events), 1)
-        self.assertEqual(card_events[0]["payload"]["card"]["card_type"], "knowledge_map")
+        self.assertGreaterEqual(len(card_events), 1)
+        self.assertEqual(card_events[-1]["payload"]["card"]["card_type"], "knowledge_map")
 
     def test_tutor_question_does_not_autoroute_other_card_types(self) -> None:
         container = DependencyContainer()

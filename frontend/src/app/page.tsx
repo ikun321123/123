@@ -99,12 +99,12 @@ const CopilotSidebarWithMessages = CopilotSidebar as ComponentType<CopilotSideba
 
 export default function HomePage() {
   const [draft, setDraft] = useState(
-    "I struggle with trees and graphs in data structures, and I want a focused prep plan before finals.",
+    "我在数据结构里的树和图部分比较薄弱，想在期末前拿到一套聚焦复习学习包。",
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [run, setRun] = useState<RunSnapshot | null>(null);
-  const [streamState, setStreamState] = useState("Not connected");
+  const [streamState, setStreamState] = useState("未连接");
   const [errorMessage, setErrorMessage] = useState("");
   const [lastSubmittedPrompt, setLastSubmittedPrompt] = useState("");
   const [sidebarMessages, setSidebarMessages] = useState<SidebarMessage[]>([]);
@@ -143,30 +143,30 @@ export default function HomePage() {
       runId,
       (message) => {
         void handleStreamMessage(runId, message).catch((error: unknown) => {
-          const nextMessage = error instanceof Error ? error.message : "Failed to process run updates.";
+          const nextMessage = error instanceof Error ? error.message : "处理学习任务更新失败。";
           setErrorMessage(nextMessage);
         });
       },
-      () => setStreamState("SSE connected"),
+      () => setStreamState("SSE 已连接"),
       () => {
         if (cancelledRunIdRef.current === runId) {
-          setStreamState("SSE closed");
+          setStreamState("SSE 已关闭");
           return;
         }
-        setStreamState("SSE error");
+        setStreamState("SSE 连接异常");
       },
     );
   }
 
   async function handleStreamMessage(runId: string, message: SseMessage) {
-    setStreamState(`Received: ${message.event}`);
+    setStreamState(`收到事件：${message.event}`);
 
     if (message.event === "run_cancelled") {
       cancelledRunIdRef.current = runId;
       setIsCancelling(false);
       closeRunStream();
       const nextSnapshot = await refreshRunSnapshot(runId);
-      setStreamState(`Cancelled: ${nextSnapshot.status}`);
+      setStreamState(`已取消：${nextSnapshot.status}`);
       return;
     }
 
@@ -213,7 +213,7 @@ export default function HomePage() {
 
       if (isTerminalRunStatus(nextSnapshot.status) && nextSnapshot.status !== "cancelled") {
         closeRunStream();
-        setStreamState(`Closed: ${nextSnapshot.status}`);
+        setStreamState(`已结束：${nextSnapshot.status}`);
       }
     }
   }
@@ -242,10 +242,10 @@ export default function HomePage() {
       await refreshRunSnapshot(createResponse.run_id);
       setLastSubmittedPrompt(nextPrompt);
       setDraft("");
-      setStreamState(`Created: ${createResponse.status}`);
+      setStreamState(`任务已创建：${createResponse.status}`);
       connectToRun(createResponse.run_id);
     } catch (error) {
-      const nextMessage = error instanceof Error ? error.message : "Failed to create learning run.";
+      const nextMessage = error instanceof Error ? error.message : "创建学习任务失败。";
       setErrorMessage(nextMessage);
     } finally {
       setIsSubmitting(false);
@@ -276,10 +276,10 @@ export default function HomePage() {
       });
       setLastSubmittedPrompt(nextPrompt);
       setDraft("");
-      setStreamState(`Followup accepted: ${response.status}`);
+      setStreamState(`追问已接收：${response.status}`);
       connectToRun(run.run_id);
     } catch (error) {
-      const nextMessage = error instanceof Error ? error.message : "Failed to send followup.";
+      const nextMessage = error instanceof Error ? error.message : "发送追问失败。";
       setErrorMessage(nextMessage);
     } finally {
       setIsSubmitting(false);
@@ -313,21 +313,21 @@ export default function HomePage() {
         cancel_state: "cancelling",
       };
     });
-    setStreamState("Cancelling...");
+    setStreamState("正在取消...");
 
     try {
       const response = await cancelRun(run.run_id);
-      setStreamState(response.message ?? `Cancelling: ${response.status}`);
+      setStreamState(response.message ?? `正在取消：${response.status}`);
       const nextSnapshot = await refreshRunSnapshot(run.run_id);
 
       if (nextSnapshot.status === "cancelled") {
         cancelledRunIdRef.current = run.run_id;
         setIsCancelling(false);
         closeRunStream();
-        setStreamState("Cancelled");
+        setStreamState("已取消");
       }
     } catch (error) {
-      const nextMessage = error instanceof Error ? error.message : "Failed to cancel run.";
+      const nextMessage = error instanceof Error ? error.message : "取消学习任务失败。";
       setErrorMessage(nextMessage);
       setIsCancelling(false);
       await refreshRunSnapshot(run.run_id);
@@ -345,7 +345,7 @@ export default function HomePage() {
     });
 
     if (response.status !== "accepted") {
-      throw new Error(response.message || "Card refresh was not accepted.");
+      throw new Error(response.message || "卡片刷新请求未被接受。");
     }
 
     await refreshRunSnapshot(request.runId);
@@ -366,7 +366,7 @@ export default function HomePage() {
   );
   const stageCount = run?.learning_path?.stages?.length ?? 0;
   const knowledgeUnitCount = run?.retrieval_snapshot_summary?.unit_count ?? 0;
-  const riskLevel = run?.assessment_summary?.learning_risk_level ?? "profiling";
+  const riskLevel = run?.assessment_summary?.learning_risk_level ?? "画像分析中";
 
   return (
     <div className={styles.page}>
@@ -374,72 +374,71 @@ export default function HomePage() {
         <div className={styles.brandLockup}>
           <span className={styles.brandMark}>DS</span>
           <div>
-            <p className={styles.brandName}>Adaptive Data Structure Studio</p>
-            <p className={styles.brandMeta}>RAG + multi-agent personalized learning prototype</p>
+            <p className={styles.brandName}>数据结构个性化学习系统</p>
+            <p className={styles.brandMeta}>RAG + 多智能体编排的数据结构学习原型</p>
           </div>
         </div>
         <nav aria-label="Demo navigation" className={styles.navActions}>
-          <Link className={styles.navLink} href="/runs">Run history</Link>
-          {run?.run_id ? <Link className={styles.navLink} href={`/runs/${run.run_id}`}>View run details</Link> : null}
+          <Link className={styles.navLink} href="/runs">任务历史</Link>
+          {run?.run_id ? <Link className={styles.navLink} href={`/runs/${run.run_id}`}>查看任务详情</Link> : null}
           {run?.run_id ? (
             <Link className={styles.navLink} href={`/runs/${run.run_id}/profile`}>
-              View learner profile
+              查看学习者画像
             </Link>
           ) : null}
           <button className={styles.cancelButton} disabled={!canCancel} onClick={handleCancelRun} type="button">
-            {isCancelling || run?.status === "cancelling" ? "Cancelling..." : "Cancel run"}
+            {isCancelling || run?.status === "cancelling" ? "取消中..." : "取消任务"}
           </button>
         </nav>
       </header>
 
       <section className={styles.showcase} aria-labelledby="innovation-heading">
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>Product innovation focus</p>
+          <p className={styles.eyebrow}>产品创新展示</p>
           <h1 className={styles.headline} id="innovation-heading">
-            A learning system that improves as the student responds.
+            一个会随着学生反馈持续进化的学习系统
           </h1>
           <p className={styles.lead}>
-            Built for data structure learning, this prototype turns RAG retrieval and
-            multi-agent orchestration into a closed loop: diagnose the learner, plan the
-            path, generate resources, capture feedback, and re-plan with a richer profile.
+            面向数据结构学习场景，这个系统把 RAG 知识检索与多智能体任务编排串成完整闭环：
+            先诊断学生，再规划路径、生成资源、接收反馈，并基于更新后的画像继续动态调整。
           </p>
-          <div className={styles.loopRail} aria-label="Personalized learning loop">
-            {["Diagnose", "Plan", "Generate", "Practice", "Feedback", "Re-plan"].map((step) => (
+          <div className={styles.loopRail} aria-label="个性化学习闭环">
+            {["诊断", "规划", "生成", "练习", "反馈", "动态调整"].map((step) => (
               <span className={styles.loopStep} key={step}>{step}</span>
             ))}
           </div>
         </div>
-        <aside className={styles.proofPanel} aria-label="Live product evidence">
-          <p className={styles.eyebrow}>Live proof board</p>
-          <h2 className={styles.proofTitle}>Personalized loop telemetry</h2>
+        <aside className={styles.proofPanel} aria-label="实时产品证据">
+          <p className={styles.eyebrow}>实时证据看板</p>
+          <h2 className={styles.proofTitle}>个性化学习闭环信号</h2>
           <p className={styles.proofText}>
-            The workspace below is the real demo surface: every run exposes profile,
-            path, retrieval, card generation, tutor followup, and assessment signals.
+            下方工作台就是比赛演示主界面：每一个学习任务都会实时呈现画像、路径、检索、
+            卡片生成、Tutor 追问和评估信号。
           </p>
           <div className={styles.metricGrid}>
             <div className={styles.metric}>
               <span className={styles.metricValue}>{run?.status ?? "idle"}</span>
-              <span className={styles.metricLabel}>Run state</span>
+              <span className={styles.metricLabel}>任务状态</span>
             </div>
             <div className={styles.metric}>
               <span className={styles.metricValue}>{stageCount}</span>
-              <span className={styles.metricLabel}>Planned stages</span>
+              <span className={styles.metricLabel}>规划阶段数</span>
             </div>
             <div className={styles.metric}>
               <span className={styles.metricValue}>{generatedCardCount}</span>
-              <span className={styles.metricLabel}>Generated cards</span>
+              <span className={styles.metricLabel}>已生成卡片</span>
             </div>
             <div className={styles.metric}>
               <span className={styles.metricValue}>{knowledgeUnitCount}</span>
-              <span className={styles.metricLabel}>Knowledge units</span>
+              <span className={styles.metricLabel}>知识单元数</span>
             </div>
             <div className={styles.metric}>
               <span className={styles.metricValue}>{riskLevel}</span>
-              <span className={styles.metricLabel}>Learning risk</span>
+              <span className={styles.metricLabel}>学习风险</span>
             </div>
             <div className={styles.metric}>
               <span className={styles.metricValue}>{streamState}</span>
-              <span className={styles.metricLabel}>SSE channel</span>
+              <span className={styles.metricLabel}>SSE 通道</span>
             </div>
           </div>
         </aside>

@@ -10,7 +10,7 @@ interface AssessmentPanelProps {
 
 function formatMetric(value: number | null) {
   if (value === null || value === undefined) {
-    return "N/A";
+    return "暂无";
   }
   return value.toFixed(2);
 }
@@ -19,8 +19,8 @@ export function AssessmentPanel({ assessment }: AssessmentPanelProps) {
   if (!assessment) {
     return (
       <section className={styles.assessmentShell}>
-        <h2 className={styles.historyTitle}>Learning Effect Assessment</h2>
-        <p className={styles.emptyText}>Assessment data is not available yet.</p>
+        <h2 className={styles.historyTitle}>学习效果评估</h2>
+        <p className={styles.emptyText}>当前还没有评估结果。</p>
       </section>
     );
   }
@@ -29,32 +29,32 @@ export function AssessmentPanel({ assessment }: AssessmentPanelProps) {
     <section className={styles.assessmentShell}>
       <div className={styles.assessmentHeader}>
         <div>
-          <p className={styles.eyebrow}>Assessment</p>
-          <h2 className={styles.historyTitle}>Learning Effect Assessment</h2>
+          <p className={styles.eyebrow}>学习评估</p>
+          <h2 className={styles.historyTitle}>学习效果评估</h2>
         </div>
-        <p className={styles.meta}>Updated: {assessment.updated_at ?? "Not available"}</p>
+        <p className={styles.meta}>更新时间：{assessment.updated_at ?? "暂未生成"}</p>
       </div>
 
       <div className={styles.metricGrid}>
-        <AssessmentMetricCard label="Knowledge mastery" value={formatMetric(assessment.knowledge_mastery)} />
-        <AssessmentMetricCard label="Resource fit score" value={formatMetric(assessment.resource_fit_score)} />
-        <AssessmentMetricCard label="Learning risk" value={assessment.learning_risk_level ?? "N/A"} />
-        <AssessmentMetricCard label="Diagnosis status" value={assessment.diagnosis_status ?? "N/A"} />
+        <AssessmentMetricCard label="知识掌握度" value={formatMetric(assessment.knowledge_mastery)} />
+        <AssessmentMetricCard label="资源匹配度" value={formatMetric(assessment.resource_fit_score)} />
+        <AssessmentMetricCard label="学习风险" value={assessment.learning_risk_level ?? "暂无"} />
+        <AssessmentMetricCard label="诊断状态" value={assessment.diagnosis_status ?? "暂无"} />
       </div>
 
       {assessment.diagnosis_status === "pending" ? (
-        <p className={styles.pendingText}>Diagnosis pending</p>
+        <p className={styles.pendingText}>诊断生成中</p>
       ) : null}
 
       {assessment.llm_diagnosis ? (
         <div className={styles.assessmentBlock}>
-          <p className={styles.historyTitle}>AI diagnosis</p>
+          <p className={styles.historyTitle}>智能诊断</p>
           <p className={styles.emptyText}>{assessment.llm_diagnosis}</p>
         </div>
       ) : null}
 
       <div className={styles.assessmentBlock}>
-        <p className={styles.historyTitle}>Adjustment suggestions</p>
+        <p className={styles.historyTitle}>调整建议</p>
         <AssessmentAdjustmentList adjustments={assessment.recommended_plan_adjustments} />
       </div>
     </section>

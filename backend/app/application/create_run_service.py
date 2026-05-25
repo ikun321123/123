@@ -74,22 +74,22 @@ class CreateRunService:
             "learner_profile": learner_profile,
             "retrieval_snapshot_summary": None,
             "learning_path": {
-                "path_title": "学习路径待生成",
-                "estimated_total_time": "待计算",
+                "path_title": "学习路径生成中",
+                "estimated_total_time": "待估算",
                 "current_stage_index": 1,
                 "stages": [
                     {
                         "stage_id": stage_id,
-                        "label": "理解核心差异",
+                        "label": "夯实核心概念",
                         "status": "current",
-                        "goal": "等待学习骨架生成",
+                        "goal": "等待系统生成个性化学习内容",
                     }
                 ],
             },
             "cards_by_stage": {stage_id: []},
             "sidebar_summary": {
                 "input_summary": command.user_input,
-                "latest_key_events": ["已创建学习包任务"],
+                "latest_key_events": ["已创建学习任务"],
             },
             "timeouts": {
                 "run_deadline_at": (now + timedelta(minutes=2)).isoformat(),
@@ -111,7 +111,7 @@ class CreateRunService:
                 "run_id": run_id,
                 "event_type": "run_created",
                 "stage": "system",
-                "payload": {"message": "已创建学习包任务"},
+                "payload": {"message": "已创建学习任务"},
                 "created_at": now.isoformat(),
             }
         )

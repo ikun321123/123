@@ -26,12 +26,12 @@ describe("RunHistoryList", () => {
     );
 
     expect(screen.getByText("run_001")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /open evidence center/i })).toHaveAttribute("href", "/runs/run_001");
+    expect(screen.getByRole("link", { name: /打开运行证据中心/i })).toHaveAttribute("href", "/runs/run_001");
   });
 
   it("renders an empty state when there are no runs", () => {
     render(<RunHistoryList runs={[]} />);
 
-    expect(screen.getByText(/no learning runs recorded yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/还没有记录任何学习任务/i)).toBeInTheDocument();
   });
 });

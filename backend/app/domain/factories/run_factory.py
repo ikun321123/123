@@ -55,7 +55,7 @@ def build_pending_run(
         cards_by_stage={stage_id: []},
         sidebar_summary={
             "input_summary": user_input,
-            "latest_key_events": ["已创建学习包任务"],
+            "latest_key_events": ["已创建学习任务"],
         },
         timeouts={
             "run_deadline_at": (timestamp + timedelta(minutes=DEFAULT_RUN_TIMEOUT_MINUTES)).isoformat(),
@@ -73,6 +73,6 @@ def build_run_created_event(*, run_id: str, now: datetime | None = None) -> RunE
         run_id=run_id,
         event_type="run_created",
         stage="system",
-        payload={"message": "已创建学习包任务"},
+        payload={"message": "已创建学习任务"},
         created_at=timestamp.isoformat(),
     )

@@ -8,7 +8,7 @@ interface LearnerProfileDimensionCardProps {
 }
 
 function formatValue(value: string | string[]) {
-  return Array.isArray(value) ? value.join(", ") : value;
+  return Array.isArray(value) ? value.join("、") : value;
 }
 
 export function LearnerProfileDimensionCard({
@@ -23,7 +23,7 @@ export function LearnerProfileDimensionCard({
         <p className={styles.cardSummary}>{dimension.summary}</p>
       ) : null}
       {dimension.evidence ? (
-        <p className={styles.cardEvidence}>Evidence: {dimension.evidence}</p>
+        <p className={styles.cardEvidence}>证据：{dimension.evidence}</p>
       ) : null}
     </article>
   );

@@ -16,7 +16,7 @@ class TestExtendedResourcePipeline(unittest.TestCase):
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(
-                user_input="我树和图很弱，准备期末，除了讲解和题目，我还想要扩展阅读和小项目。",
+                user_input="我在树和图部分比较薄弱，除了讲解和练习，还想要拓展阅读和小项目。",
                 goal_type="final-exam",
                 time_budget="7_days",
                 preferred_resource_style=["explanation", "quiz", "code-demo", "learning-path"],
@@ -42,8 +42,14 @@ class TestExtendedResourcePipeline(unittest.TestCase):
                 "media_asset",
             }.issubset(card_types)
         )
-        self.assertTrue(any(card["status"] == "failed" for card in stage_cards) or all(card["status"] == "ready" for card in stage_cards))
+        self.assertTrue(
+            any(card["status"] == "failed" for card in stage_cards)
+            or all(card["status"] == "ready" for card in stage_cards)
+        )
         self.assertTrue(all(card["slot_key"] == f"stage_1_foundation:{card['card_type']}" for card in stage_cards))
+        self.assertTrue(any(card["title"] == "拓展阅读" for card in stage_cards))
+        self.assertTrue(any(card["title"] == "微型实践项目" for card in stage_cards))
+        self.assertTrue(any(card["title"] == "多模态讲解脚本" for card in stage_cards))
 
 
 if __name__ == "__main__":

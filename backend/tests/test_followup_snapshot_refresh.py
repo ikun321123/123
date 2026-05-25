@@ -183,10 +183,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertTrue(any(task.task_type == "generate_core_card_task" for task in latest_tasks))
         self.assertTrue(any(task.task_type == "generate_extended_card_task" for task in latest_tasks))
         self.assertEqual(
-            {
-                task.task_id
-                for task in latest_tasks
-            },
+            {task.task_id for task in latest_tasks},
             {
                 f"task_snapshot_{result.run_id}_{latest_revision}",
                 f"task_plan_{result.run_id}_{latest_revision}",
@@ -496,7 +493,7 @@ class TestFollowupSnapshotRefresh(unittest.TestCase):
         self.assertEqual(failed_run["status"], "failed")
         self.assertEqual(
             failed_run["sidebar_summary"]["latest_key_events"][-1],
-            "Planning failed: The read operation timed out",
+            "学习路径规划失败：The read operation timed out",
         )
         self.assertEqual(
             failed_run["sidebar_summary"]["failure"]["message"],

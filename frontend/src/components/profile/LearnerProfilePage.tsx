@@ -20,14 +20,14 @@ interface LearnerProfilePageProps {
 }
 
 const DIMENSION_LABELS: Record<string, string> = {
-  major_background: "Major background",
-  learning_goal: "Learning goal",
-  knowledge_foundation: "Knowledge foundation",
-  weak_topics: "Weak topics",
-  cognitive_style: "Cognitive style",
-  resource_preference: "Resource preference",
-  common_mistakes: "Common mistakes",
-  time_budget: "Time budget",
+  major_background: "专业背景",
+  learning_goal: "学习目标",
+  knowledge_foundation: "知识基础",
+  weak_topics: "薄弱主题",
+  cognitive_style: "认知风格",
+  resource_preference: "资源偏好",
+  common_mistakes: "常见错误",
+  time_budget: "时间预算",
 };
 
 export function LearnerProfilePage({
@@ -41,15 +41,14 @@ export function LearnerProfilePage({
     return (
       <section className={styles.page}>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>Learner profile</p>
-          <h1 className={styles.title}>Learner Profile</h1>
-          <p className={styles.meta}>Run ID: {runId}</p>
+          <p className={styles.eyebrow}>学习者画像</p>
+          <h1 className={styles.title}>学习者画像</h1>
+          <p className={styles.meta}>任务 ID：{runId}</p>
         </header>
         <div className={styles.emptyState}>
-          <p className={styles.emptyTitle}>Learner profile is not available yet.</p>
+          <p className={styles.emptyTitle}>学习者画像暂未生成</p>
           <p className={styles.emptyText}>
-            Start or refresh this learning run first so the system can prepare
-            the six-dimension profile snapshot.
+            请先启动或刷新当前学习任务，系统会为该学生准备动态画像快照。
           </p>
         </div>
       </section>
@@ -66,35 +65,35 @@ export function LearnerProfilePage({
     <section className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>Dynamic learning dossier</p>
-          <h1 className={styles.title}>Learner Profile</h1>
+          <p className={styles.eyebrow}>动态学习档案</p>
+          <h1 className={styles.title}>学习者画像</h1>
           <p className={styles.heroText}>
-            A persistent profile that turns student input, tutor followups, practice
-            attempts, and resource signals into the next learning adjustment.
+            这个持续更新的学生档案会把输入、Tutor 追问、练习尝试和学习反馈汇总起来，
+            驱动下一轮学习调整。
           </p>
-          <p className={styles.meta}>Run ID: {runId}</p>
+          <p className={styles.meta}>任务 ID：{runId}</p>
         </div>
         <p className={styles.meta}>
-          Last updated: {learnerProfile.last_updated_at ?? "Not available"}
+          最后更新时间：{learnerProfile.last_updated_at ?? "暂未生成"}
         </p>
       </header>
 
-      <div className={styles.dossierStats} aria-label="Learning dossier signals">
+      <div className={styles.dossierStats} aria-label="学习档案信号">
         <div className={styles.statTile}>
-          <span>Profile dimensions</span>
+          <span>画像维度数</span>
           <strong>{dimensions.length}</strong>
         </div>
         <div className={styles.statTile}>
-          <span>Weak topic signals</span>
+          <span>薄弱主题数</span>
           <strong>{weakTopicCount}</strong>
         </div>
         <div className={styles.statTile}>
-          <span>Feedback updates</span>
+          <span>反馈更新次数</span>
           <strong>{history.length}</strong>
         </div>
         <div className={styles.statTile}>
-          <span>Risk level</span>
-          <strong>{assessment?.learning_risk_level ?? "pending"}</strong>
+          <span>风险等级</span>
+          <strong>{assessment?.learning_risk_level ?? "待生成"}</strong>
         </div>
       </div>
 
@@ -116,7 +115,7 @@ export function LearnerProfilePage({
       </div>
 
       <div className={styles.historyShell}>
-        <p className={styles.historyTitle}>Update history</p>
+        <p className={styles.historyTitle}>更新历史</p>
         <ProfileHistoryList history={history} />
       </div>
 

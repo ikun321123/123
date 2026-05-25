@@ -1,22 +1,22 @@
 {
   "body_type": "learning_path_body",
-  "path_title": "Clarify traversal vs search, then reinforce with practice and code",
-  "estimated_total_time": "18 minutes",
+  "path_title": "先厘清遍历与搜索，再用练习和代码巩固",
+  "estimated_total_time": "18 分钟",
   "current_stage_index": 1,
   "stages": [
     {
       "stage_id": "stage_1_foundation",
-      "label": "Clarify core distinctions",
+      "label": "先厘清核心区别",
       "status": "current",
-      "goal": "Separate traversal mechanics from search strategy."
+      "goal": "先把遍历机制和搜索策略分开理解。"
     },
     {
       "stage_id": "stage_2_practice",
-      "label": "Practice and validate",
+      "label": "练习并验证",
       "status": "upcoming",
-      "goal": "Use grounded exercises to confirm the distinction."
+      "goal": "用有依据的练习确认这个区别已经稳定。"
     }
   ],
-  "first_action": "Read the explanation card first.",
-  "why_this_order": "Conceptual confusion is the current bottleneck."
+  "first_action": "先看讲解卡，再看关系图，最后做练习。",
+  "why_this_order": "你当前的主要问题是概念混淆，不是代码细节。"
 }

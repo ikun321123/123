@@ -1,27 +1,27 @@
 {
   "body_type": "concept_explainer_body",
   "diagnosis": {
-    "weak_point_summary": "Traversal and search are blending together.",
-    "why_this_happens": "The visit order and data structure are being remembered separately."
+    "weak_point_summary": "你正在把遍历顺序和搜索策略混在一起。",
+    "why_this_happens": "你记住了术语，但访问顺序和数据结构还没有真正连起来。"
   },
   "core_explanation": {
-    "headline": "Separate level expansion from deep-path exploration",
+    "headline": "把按层扩展和沿路径深入这两种思路分开",
     "paragraphs": [
-      "BFS expands by layer.",
-      "DFS commits to a path first."
+      "BFS 通常按层向外扩展。",
+      "DFS 更像先沿着一条路径持续深入。"
     ]
   },
   "key_points": [
-    "BFS uses a queue",
-    "DFS uses a stack",
-    "Traversal order still matters"
+    "BFS 常配合队列使用",
+    "DFS 常配合栈或递归使用",
+    "遍历顺序本身同样重要"
   ],
   "common_traps": [
-    "Treating preorder as level order"
+    "把先序遍历误当成层序遍历"
   ],
   "mini_example": {
-    "prompt": "Why is level order closer to BFS?",
-    "answer": "Both expand outward one layer at a time."
+    "prompt": "为什么层序遍历更接近 BFS？",
+    "answer": "因为它们都会一层一层向外扩展。"
   },
-  "next_bridge": "Use the practice card next."
+  "next_bridge": "接下来用练习卡再把这个区别巩固一遍。"
 }

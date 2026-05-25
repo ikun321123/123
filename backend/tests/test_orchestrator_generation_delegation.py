@@ -8,15 +8,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.application.create_run_service import CreateRunCommand
-from app.dependencies import container
+from app.dependencies import DependencyContainer
 
 
 class TestOrchestratorGenerationDelegation(unittest.TestCase):
     def test_generated_cards_use_snapshot_backed_citations(self) -> None:
+        container = DependencyContainer(storage_mode="memory")
         service = container.create_run_service()
         result = service.execute(
             CreateRunCommand(
-                user_input="我树和图很弱，准备期末。",
+                user_input="我树和图都比较薄弱，正在准备期末复习。",
                 goal_type="final-exam",
                 time_budget="7_days",
                 preferred_resource_style=["explanation", "quiz", "code-demo", "learning-path"],

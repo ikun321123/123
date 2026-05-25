@@ -1,10 +1,10 @@
 {
   "body_type": "project_brief_body",
-  "project_title": "Tree and graph study pack",
-  "goal": "Build a grounded practice set with clear traversal distinctions.",
+  "project_title": "树与图专项学习任务",
+  "goal": "围绕遍历区别设计一个有依据的练习任务。",
   "deliverables": [
-    "Concept explainer",
-    "Practice set",
-    "Code demo"
+    "概念讲解卡",
+    "练习题组",
+    "代码示例"
   ]
 }

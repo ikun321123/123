@@ -6,7 +6,7 @@ interface AssessmentAdjustmentListProps {
 
 export function AssessmentAdjustmentList({ adjustments }: AssessmentAdjustmentListProps) {
   if (!adjustments.length) {
-    return <p className={styles.emptyText}>No adjustment suggestions yet.</p>;
+    return <p className={styles.emptyText}>当前还没有调整建议。</p>;
   }
 
   return (

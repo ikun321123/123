@@ -27,7 +27,7 @@ describe("RunDetailPage", () => {
           {
             event_id: "evt_1",
             event_type: "run_completed",
-            payload: { message: "Finished" },
+            payload: { message: "任务完成" },
             created_at: "2026-05-23T10:10:00Z",
           } satisfies RunEventRecord,
         ]}
@@ -44,12 +44,12 @@ describe("RunDetailPage", () => {
     );
 
     expect(screen.getByText("run_123")).toBeInTheDocument();
-    expect(screen.getByText(/status:\s*completed/i)).toBeInTheDocument();
-    expect(screen.getByText(/current stage:\s*stage_3_output/i)).toBeInTheDocument();
+    expect(screen.getByText(/状态：completed/i)).toBeInTheDocument();
+    expect(screen.getByText(/阶段：stage_3_output/i)).toBeInTheDocument();
     expect(screen.getByText("run_completed")).toBeInTheDocument();
     expect(screen.getByText(/planning_task/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /evidence center/i })).toBeInTheDocument();
-    expect(screen.getByText(/observable orchestration trail/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /运行证据中心/i })).toBeInTheDocument();
+    expect(screen.getByText(/画像、检索快照、规划任务/i)).toBeInTheDocument();
   });
 
   it("does not present a live cancel action for terminal runs", () => {
@@ -69,7 +69,7 @@ describe("RunDetailPage", () => {
       />,
     );
 
-    expect(screen.queryByRole("button", { name: /cancel run/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /取消任务/i })).not.toBeInTheDocument();
   });
 
   it("renders empty states for events and tasks", () => {
@@ -89,8 +89,8 @@ describe("RunDetailPage", () => {
       />,
     );
 
-    expect(screen.getByText(/no events recorded yet/i)).toBeInTheDocument();
-    expect(screen.getByText(/no tasks recorded yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/暂无事件记录/i)).toBeInTheDocument();
+    expect(screen.getByText(/暂无编排任务记录/i)).toBeInTheDocument();
   });
 
   it("renders footer links back to the workspace and learner profile", () => {
@@ -110,8 +110,8 @@ describe("RunDetailPage", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: /back to workspace/i })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: /view learner profile/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /返回学习工作台/i })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: /查看学习者画像/i })).toHaveAttribute(
       "href",
       "/runs/run_links_001/profile",
     );

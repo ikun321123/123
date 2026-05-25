@@ -177,6 +177,71 @@ class TestGenerationAgentClient(unittest.TestCase):
             self.assertTrue(card.source_snapshot_ids)
             self.assertIn("body_type", card.body)
 
+    def test_generation_agent_deterministic_fallback_outputs_chinese_titles_and_body_copy(self) -> None:
+        client = GenerationAgentClient()
+
+        generated_cards = asyncio.run(
+            client.generate_stage_cards(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["树", "图"]},
+                snapshot=self.snapshot,
+                learning_path=self.learning_path,
+            )
+        )
+
+        concept_card = next(card for card in generated_cards if card.card_type == "concept_explainer")
+        learning_path_card = next(card for card in generated_cards if card.card_type == "learning_path")
+        practice_card = next(card for card in generated_cards if card.card_type == "practice_set")
+
+        self.assertEqual(learning_path_card.title, "当前学习路径")
+        self.assertEqual(concept_card.title, "为什么树的遍历和图的搜索容易混淆")
+        self.assertIn("你正在把", concept_card.body["diagnosis"]["weak_point_summary"])
+        self.assertIn("按层", concept_card.body["core_explanation"]["headline"])
+        self.assertIn("哪一种更适合找最少边数的路径", practice_card.body["questions"][0]["prompt"])
+
+    def test_generation_agent_failed_cards_return_chinese_recover_hints_and_citation_reason(self) -> None:
+        llm_client = _RecordingLlmClient(
+            failures={"knowledge_map_body": RuntimeError("boom")}
+        )
+        client = GenerationAgentClient(llm_client=llm_client)
+
+        generated_card = asyncio.run(
+            client.generate_card_for_slot(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["tree", "graph"]},
+                snapshot=self.snapshot,
+                learning_path=self.learning_path,
+                card_type="knowledge_map",
+            )
+        )
+        learning_path_card = asyncio.run(
+            client.generate_card_for_slot(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["tree", "graph"]},
+                snapshot=self.snapshot,
+                learning_path={},
+                card_type="learning_path",
+            )
+        )
+
+        self.assertEqual(generated_card.error["recover_hint"], "请在当前稳定卡槽中重新生成这张卡片。")
+        self.assertEqual(learning_path_card.error["recover_hint"], "请在当前稳定卡槽中重新组装学习路径。")
+
+        ready_card = asyncio.run(
+            GenerationAgentClient().generate_card_for_slot(
+                run_id="run_001",
+                stage_id="stage_1_foundation",
+                learner_profile={"weak_topics": ["tree", "graph"]},
+                snapshot=self.snapshot,
+                learning_path=self.learning_path,
+                card_type="concept_explainer",
+            )
+        )
+        self.assertIn("知识检索快照", ready_card.citations[0]["reason"])
+
     def test_generate_single_core_card_only_calls_target_schema(self) -> None:
         llm_client = _RecordingLlmClient(
             responses={
@@ -293,9 +358,9 @@ class TestGenerationAgentClient(unittest.TestCase):
 
         self.assertEqual(generated_card.status, "ready")
         prompt = llm_client.calls[0]["system_prompt"]
-        self.assertIn("Return exactly one top-level JSON object", prompt)
+        self.assertIn("返回值必须是且只能是一个已经符合目标 schema 的顶层 JSON 对象", prompt)
         self.assertIn('"body_type": "project_brief_body"', prompt)
-        self.assertIn("Do not wrap the body inside", prompt)
+        self.assertIn("不要把正文包在", prompt)
         self.assertIn('"answer"', prompt)
         self.assertIn('"schema_name"', prompt)
         self.assertIn('"card_type"', prompt)

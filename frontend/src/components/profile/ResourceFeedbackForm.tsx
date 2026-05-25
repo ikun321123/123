@@ -39,10 +39,10 @@ export function ResourceFeedbackForm({ onSubmit }: ResourceFeedbackFormProps) {
 
   return (
     <form className={styles.assessmentShell} onSubmit={handleSubmit}>
-      <h2 className={styles.historyTitle}>Resource feedback</h2>
+      <h2 className={styles.historyTitle}>资源反馈</h2>
 
       <label className={styles.meta}>
-        Resource type
+        资源类型
         <select value={resourceType} onChange={(event) => setResourceType(event.currentTarget.value)}>
           <option value="concept_explainer">concept_explainer</option>
           <option value="practice_set">practice_set</option>
@@ -52,31 +52,37 @@ export function ResourceFeedbackForm({ onSubmit }: ResourceFeedbackFormProps) {
       </label>
 
       <label className={styles.meta}>
-        Helpfulness
-        <input type="number" min="1" max="5" value={helpfulness} onChange={(event) => setHelpfulness(event.currentTarget.value)} />
+        有帮助程度
+        <input
+          type="number"
+          min="1"
+          max="5"
+          value={helpfulness}
+          onChange={(event) => setHelpfulness(event.currentTarget.value)}
+        />
       </label>
 
       <label className={styles.meta}>
-        Difficulty
+        难度感受
         <select value={difficulty} onChange={(event) => setDifficulty(event.currentTarget.value)}>
-          <option value="appropriate">appropriate</option>
-          <option value="too_easy">too_easy</option>
-          <option value="too_hard">too_hard</option>
+          <option value="appropriate">合适</option>
+          <option value="too_easy">偏简单</option>
+          <option value="too_hard">偏困难</option>
         </select>
       </label>
 
       <label className={styles.meta}>
         <input checked={wantMore} onChange={(event) => setWantMore(event.currentTarget.checked)} type="checkbox" />
-        Want more like this
+        希望获得更多类似内容
       </label>
 
       <label className={styles.meta}>
-        Comment
+        补充说明
         <textarea value={comment} onChange={(event) => setComment(event.currentTarget.value)} />
       </label>
 
       <button className={styles.metricCard} disabled={isSubmitting} type="submit">
-        {isSubmitting ? "Submitting..." : "Submit feedback"}
+        {isSubmitting ? "提交中..." : "提交反馈"}
       </button>
     </form>
   );
