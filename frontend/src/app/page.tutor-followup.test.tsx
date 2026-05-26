@@ -120,6 +120,470 @@ describe("HomePage tutor followup state", () => {
         } as unknown as EventSource;
       },
     );
+    window.localStorage.clear();
+  });
+
+  it("rehydrates the last active run from localStorage on mount", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "run_123");
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_123",
+        status: "streaming",
+        current_stage: "stage_1_foundation",
+      }),
+    );
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_123",
+      events: [],
+    });
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(getRunSnapshotMock).toHaveBeenCalledWith("run_123");
+    });
+    expect(getRunEventsMock).toHaveBeenCalledWith("run_123");
+    expect(connectRunStreamMock).toHaveBeenCalledWith(
+      "run_123",
+      expect.any(Function),
+      expect.any(Function),
+      expect.any(Function),
+    );
+  });
+
+  it("preserves a completed last active run without reconnecting SSE", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "run_done_001");
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_done_001",
+        status: "completed",
+      }),
+    );
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_done_001",
+      events: [],
+    });
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(getRunSnapshotMock).toHaveBeenCalledWith("run_done_001");
+    });
+    expect(getRunEventsMock).toHaveBeenCalledWith("run_done_001");
+    expect(connectRunStreamMock).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("homepage:last-active-run-id")).toBe("run_done_001");
+  });
+
+  it("preserves a failed last active run without reconnecting SSE", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "run_failed_001");
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_failed_001",
+        status: "failed",
+      }),
+    );
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_failed_001",
+      events: [],
+    });
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(getRunSnapshotMock).toHaveBeenCalledWith("run_failed_001");
+    });
+    expect(connectRunStreamMock).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("homepage:last-active-run-id")).toBe("run_failed_001");
+  });
+
+  it("clears a stale last active run id when snapshot recovery fails", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "missing_run");
+    getRunSnapshotMock.mockRejectedValue(new Error("missing"));
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(getRunSnapshotMock).toHaveBeenCalledWith("missing_run");
+    });
+    await waitFor(() => {
+      expect(window.localStorage.getItem("homepage:last-active-run-id")).toBeNull();
+    });
+    expect(connectRunStreamMock).not.toHaveBeenCalled();
+  });
+
+  it("clears the last active run id after successful cancellation", async () => {
+    createRunMock.mockResolvedValue({
+      run_id: "run_cancel_001",
+      status: "pending",
+      current_stage: "stage_1_foundation",
+      stream_url: "/api/runs/run_cancel_001/stream",
+      poll_url: "/api/runs/run_cancel_001",
+      created_at: "2026-05-22T00:00:00Z",
+    });
+    getRunSnapshotMock
+      .mockResolvedValueOnce(
+        buildRunSnapshot({
+          run_id: "run_cancel_001",
+          status: "streaming",
+        }),
+      )
+      .mockResolvedValueOnce(
+        buildRunSnapshot({
+          run_id: "run_cancel_001",
+          status: "cancelled",
+        }),
+      );
+    cancelRunMock.mockResolvedValue({
+      run_id: "run_cancel_001",
+      status: "cancelled",
+      message: "已取消",
+    });
+
+    render(<HomePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    await waitFor(() => {
+      expect(window.localStorage.getItem("homepage:last-active-run-id")).toBe("run_cancel_001");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "取消任务" }));
+
+    await waitFor(() => {
+      expect(cancelRunMock).toHaveBeenCalledWith("run_cancel_001");
+    });
+    await waitFor(() => {
+      expect(window.localStorage.getItem("homepage:last-active-run-id")).toBeNull();
+    });
+    await waitFor(() => {
+      expect(latestSidebarProps?.mode).toBe("create");
+    });
+  });
+
+  it("restores the homepage draft from localStorage", () => {
+    window.localStorage.setItem("homepage:draft", "Need help with trees");
+
+    render(<HomePage />);
+
+    expect(screen.getByDisplayValue("Need help with trees")).toBeInTheDocument();
+  });
+
+  it("does not persist the default draft on first mount", () => {
+    render(<HomePage />);
+
+    expect(window.localStorage.getItem("homepage:draft")).toBeNull();
+  });
+
+  it("persists homepage draft changes to localStorage", () => {
+    render(<HomePage />);
+
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "Need help with graphs" },
+    });
+
+    expect(window.localStorage.getItem("homepage:draft")).toBe("Need help with graphs");
+  });
+
+  it("persists the default draft after the user explicitly re-enters it", () => {
+    render(<HomePage />);
+
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "Custom draft" },
+    });
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "我在数据结构里的树和图部分比较薄弱，想在期末前拿到一套聚焦复习学习包。" },
+    });
+
+    expect(window.localStorage.getItem("homepage:draft")).toBe(
+      "我在数据结构里的树和图部分比较薄弱，想在期末前拿到一套聚焦复习学习包。",
+    );
+  });
+
+  it("clears the stored draft after a successful create-run submit", async () => {
+    createRunMock.mockResolvedValue({
+      run_id: "run_create_001",
+      status: "pending",
+      current_stage: "stage_1_foundation",
+      stream_url: "/api/runs/run_create_001/stream",
+      poll_url: "/api/runs/run_create_001",
+      created_at: "2026-05-22T00:00:00Z",
+    });
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_create_001",
+        status: "streaming",
+      }),
+    );
+
+    render(<HomePage />);
+
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "Need help with queues" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    await waitFor(() => {
+      expect(createRunMock).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText("draft")).toHaveValue("");
+    });
+    expect(window.localStorage.getItem("homepage:draft")).toBeNull();
+  });
+
+  it("ignores duplicate create submits while a request is already in flight", async () => {
+    let resolveCreate: ((value: unknown) => void) | null = null;
+    createRunMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+
+    render(<HomePage />);
+
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "Need help with stacks" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    expect(createRunMock).toHaveBeenCalledTimes(1);
+
+    resolveCreate?.({
+      run_id: "run_create_once",
+      status: "pending",
+      current_stage: "stage_1_foundation",
+      stream_url: "/api/runs/run_create_once/stream",
+      poll_url: "/api/runs/run_create_once",
+      created_at: "2026-05-22T00:00:00Z",
+    });
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_create_once",
+        status: "streaming",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(connectRunStreamMock).toHaveBeenCalledWith(
+        "run_create_once",
+        expect.any(Function),
+        expect.any(Function),
+        expect.any(Function),
+      );
+    });
+  });
+
+  it("ignores stale recovery results after a new create submit begins", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "run_old_001");
+
+    let resolveRecoverySnapshot: ((value: RunSnapshot) => void) | null = null;
+    let resolveCreate: ((value: unknown) => void) | null = null;
+
+    getRunSnapshotMock.mockImplementation(
+      (runId: string) =>
+        runId === "run_old_001"
+          ? new Promise((resolve) => {
+              resolveRecoverySnapshot = resolve;
+            })
+          : Promise.resolve(
+              buildRunSnapshot({
+                run_id: "run_new_001",
+                status: "streaming",
+              }),
+            ),
+    );
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_old_001",
+      events: [],
+    });
+    createRunMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+
+    render(<HomePage />);
+
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "Need a fresh run" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    resolveRecoverySnapshot?.(
+      buildRunSnapshot({
+        run_id: "run_old_001",
+        status: "streaming",
+      }),
+    );
+    resolveCreate?.({
+      run_id: "run_new_001",
+      status: "pending",
+      current_stage: "stage_1_foundation",
+      stream_url: "/api/runs/run_new_001/stream",
+      poll_url: "/api/runs/run_new_001",
+      created_at: "2026-05-22T00:00:00Z",
+    });
+
+    await waitFor(() => {
+      expect(connectRunStreamMock).toHaveBeenCalledWith(
+        "run_new_001",
+        expect.any(Function),
+        expect.any(Function),
+        expect.any(Function),
+      );
+    });
+    expect(connectRunStreamMock).not.toHaveBeenCalledWith(
+      "run_old_001",
+      expect.any(Function),
+      expect.any(Function),
+      expect.any(Function),
+    );
+    expect(latestSidebarProps?.mode).toBe("followup");
+  });
+
+  it("keeps recovery from reclaiming the page after a create request fails", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "run_old_failed_create");
+
+    let resolveRecoverySnapshot: ((value: RunSnapshot) => void) | null = null;
+    let resolveRecoveryEvents: ((value: { run_id: string; events: [] }) => void) | null = null;
+
+    getRunSnapshotMock.mockImplementation(
+      (runId: string) =>
+        runId === "run_old_failed_create"
+          ? new Promise((resolve) => {
+              resolveRecoverySnapshot = resolve;
+            })
+          : Promise.reject(new Error("create failed")),
+    );
+    getRunEventsMock.mockImplementation(
+      (runId: string) =>
+        runId === "run_old_failed_create"
+          ? new Promise((resolve) => {
+              resolveRecoveryEvents = resolve;
+            })
+          : Promise.resolve({ run_id: runId, events: [] }),
+    );
+    createRunMock.mockRejectedValue(new Error("create failed"));
+
+    render(<HomePage />);
+
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "Need a new run despite recovery" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    await waitFor(() => {
+      expect(createRunMock).toHaveBeenCalled();
+    });
+
+    resolveRecoverySnapshot?.(
+      buildRunSnapshot({
+        run_id: "run_old_failed_create",
+        status: "streaming",
+      }),
+    );
+    resolveRecoveryEvents?.({
+      run_id: "run_old_failed_create",
+      events: [],
+    });
+
+    await waitFor(() => {
+      expect(connectRunStreamMock).not.toHaveBeenCalledWith(
+        "run_old_failed_create",
+        expect.any(Function),
+        expect.any(Function),
+        expect.any(Function),
+      );
+    });
+    expect(latestSidebarProps?.mode).toBe("create");
+  });
+
+  it("ignores duplicate followup submits while a request is already in flight", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "run_followup_dupe");
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_followup_dupe",
+        status: "streaming",
+      }),
+    );
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_followup_dupe",
+      events: [],
+    });
+
+    let resolveFollowup: ((value: unknown) => void) | null = null;
+    submitRunFollowupMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFollowup = resolve;
+        }),
+    );
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(latestSidebarProps?.mode).toBe("followup");
+    });
+
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "Need another explanation" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    expect(submitRunFollowupMock).toHaveBeenCalledTimes(1);
+
+    resolveFollowup?.({
+      run_id: "run_followup_dupe",
+      status: "accepted",
+      current_stage: "stage_1_foundation",
+      accepted_at: "2026-05-22T00:00:10Z",
+    });
+
+    await waitFor(() => {
+      expect(connectRunStreamMock).toHaveBeenCalledWith(
+        "run_followup_dupe",
+        expect.any(Function),
+        expect.any(Function),
+        expect.any(Function),
+      );
+    });
+  });
+
+  it("rolls back the optimistic student message when followup submission fails", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "run_followup_001");
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_followup_001",
+        status: "streaming",
+      }),
+    );
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_followup_001",
+      events: [],
+    });
+    submitRunFollowupMock.mockRejectedValue(new Error("followup failed"));
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(latestSidebarProps?.mode).toBe("followup");
+    });
+
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "Why is BFS level-order?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    await waitFor(() => {
+      expect(submitRunFollowupMock).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("sidebar-messages")).not.toHaveTextContent("Why is BFS level-order?");
+    });
   });
 
   it("hydrates sidebar messages from run events during tutor card refresh", async () => {

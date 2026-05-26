@@ -107,6 +107,14 @@ def ensure_schema(db_path: Path) -> None:
                 payload_json TEXT NOT NULL DEFAULT '{}'
             );
 
+            CREATE TABLE IF NOT EXISTS student_profiles (
+                student_id TEXT PRIMARY KEY,
+                latest_profile_json TEXT NOT NULL DEFAULT '{}',
+                profile_history_json TEXT NOT NULL DEFAULT '[]',
+                created_at TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL DEFAULT ''
+            );
+
             CREATE INDEX IF NOT EXISTS idx_runs_status_updated_at
                 ON runs(status, updated_at DESC);
             CREATE INDEX IF NOT EXISTS idx_runs_updated_at
@@ -119,5 +127,7 @@ def ensure_schema(db_path: Path) -> None:
                 ON queue_tasks(status, created_at, task_id);
             CREATE INDEX IF NOT EXISTS idx_learning_events_run_type_created
                 ON learning_events(run_id, event_type, created_at);
+            CREATE INDEX IF NOT EXISTS idx_student_profiles_updated_at
+                ON student_profiles(updated_at DESC);
                 """
             )

@@ -11,6 +11,7 @@ from .sqlite_event_repository import SqliteRunEventRepository
 from .sqlite_learning_event_repository import SqliteLearningEventRepository
 from .sqlite_retrieval_snapshot_repository import SqliteRetrievalSnapshotRepository
 from .sqlite_run_repository import SqliteRunRepository
+from .sqlite_student_profile_repository import SqliteStudentProfileRepository
 from .sqlite_utils import connect, ensure_schema, json_dumps, json_loads
 from .student_profile_repository import InMemoryStudentProfileRepository
 
@@ -33,4 +34,5 @@ __all__ = [
     "json_dumps",
     "json_loads",
     "InMemoryStudentProfileRepository",
+    "SqliteStudentProfileRepository",
 ]

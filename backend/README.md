@@ -18,9 +18,10 @@
 
 ## Persistence Modes
 
-- `APP_STORAGE_MODE=sqlite` uses `APP_SQLITE_PATH` and enables startup recovery for persisted runs and tasks.
+- `APP_STORAGE_MODE=sqlite` uses `APP_SQLITE_PATH` and persists runs, queue tasks, run events, learning events, retrieval snapshots, and student profiles there. Startup recovery resumes persisted runs and tasks from the same SQLite file.
 - `APP_STORAGE_MODE=memory` keeps the previous in-memory behavior for fast tests and local debugging.
 - `APP_SQLITE_PATH` defaults to `backend/data/app.db` when SQLite mode is active.
+- A stable `student_id` lets learner preference history and weak-topic history survive refreshes and backend restarts because the student profile is reloaded from `APP_SQLITE_PATH`.
 
 ## Live GLM Regression Test
 

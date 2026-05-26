@@ -25,7 +25,7 @@ from app.integrations.retrieval_client import RetrievalClient
 from app.orchestration.demo_orchestrator import DemoRunOrchestrator
 from app.orchestration.task_queue import TaskQueue
 from app.orchestration.task_worker import TaskWorker
-from app.persistence import InMemoryStudentProfileRepository
+from app.persistence import InMemoryStudentProfileRepository, SqliteStudentProfileRepository
 from app.persistence.learning_event_repository import InMemoryLearningEventRepository
 from app.persistence.in_memory import InMemoryEventRepository, InMemoryRunRepository
 from app.persistence.protocols import (
@@ -147,7 +147,7 @@ class RunTasksReaderAdapter:
 
 
 class StudentProfileReaderAdapter:
-    def __init__(self, student_profile_repository: InMemoryStudentProfileRepository) -> None:
+    def __init__(self, student_profile_repository) -> None:
         self._student_profile_repository = student_profile_repository
 
     async def get_student_profile(self, student_id: str) -> dict[str, Any] | None:
@@ -496,7 +496,11 @@ class DependencyContainer:
             if self.storage_mode == "memory"
             else SqliteRunRepository(self.sqlite_path)
         )
-        self.student_profile_repository = InMemoryStudentProfileRepository()
+        self.student_profile_repository = (
+            InMemoryStudentProfileRepository()
+            if self.storage_mode == "memory"
+            else SqliteStudentProfileRepository(self.sqlite_path)
+        )
         self.learning_event_repository = (
             InMemoryLearningEventRepository()
             if self.storage_mode == "memory"

@@ -32,6 +32,10 @@ import type {
 
 type ComposerMode = "create" | "followup";
 
+const LAST_ACTIVE_RUN_STORAGE_KEY = "homepage:last-active-run-id";
+const HOMEPAGE_DRAFT_STORAGE_KEY = "homepage:draft";
+const DEFAULT_DRAFT = "我在数据结构里的树和图部分比较薄弱，想在期末前拿到一套聚焦复习学习包。";
+
 const DEFAULT_CREATE_PAYLOAD: Omit<CreateRunPayload, "user_input"> = {
   goal_type: "final-exam",
   time_budget: "7_days",
@@ -99,9 +103,13 @@ type CopilotSidebarWithMessagesProps = ComponentProps<typeof CopilotSidebar> & {
 const CopilotSidebarWithMessages = CopilotSidebar as ComponentType<CopilotSidebarWithMessagesProps>;
 
 export default function HomePage() {
-  const [draft, setDraft] = useState(
-    "我在数据结构里的树和图部分比较薄弱，想在期末前拿到一套聚焦复习学习包。",
-  );
+  const [draft, setDraft] = useState(() => {
+    if (typeof window === "undefined") {
+      return DEFAULT_DRAFT;
+    }
+
+    return window.localStorage.getItem(HOMEPAGE_DRAFT_STORAGE_KEY) ?? DEFAULT_DRAFT;
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [run, setRun] = useState<RunSnapshot | null>(null);
@@ -111,23 +119,107 @@ export default function HomePage() {
   const [sidebarMessages, setSidebarMessages] = useState<SidebarMessage[]>([]);
   const eventSourceRef = useRef<EventSource | null>(null);
   const cancelledRunIdRef = useRef<string | null>(null);
+  const isMountedRef = useRef(false);
+  const activeRunIdRef = useRef<string | null>(null);
+  const activeRunVersionRef = useRef(0);
+  const submitLockRef = useRef(false);
+  const hasInteractedWithDraftRef = useRef(false);
 
   const composerMode: ComposerMode = run ? "followup" : "create";
 
   useEffect(() => {
+    isMountedRef.current = true;
+
     return () => {
+      isMountedRef.current = false;
+      activeRunIdRef.current = null;
       eventSourceRef.current?.close();
     };
   }, []);
 
-  async function refreshRunSnapshot(runId: string) {
+  useEffect(() => {
+    if (draft && (draft !== DEFAULT_DRAFT || hasInteractedWithDraftRef.current)) {
+      window.localStorage.setItem(HOMEPAGE_DRAFT_STORAGE_KEY, draft);
+      return;
+    }
+
+    window.localStorage.removeItem(HOMEPAGE_DRAFT_STORAGE_KEY);
+  }, [draft]);
+
+  useEffect(() => {
+    const savedRunId = window.localStorage.getItem(LAST_ACTIVE_RUN_STORAGE_KEY);
+    if (!savedRunId) {
+      return;
+    }
+
+    const recoveryVersion = activateRun(savedRunId);
+    void (async () => {
+      try {
+        const nextSnapshot = await getRunSnapshot(savedRunId);
+        if (!isCurrentRun(savedRunId, recoveryVersion)) {
+          return;
+        }
+
+        const runEvents = await getRunEvents(savedRunId);
+        if (!isCurrentRun(savedRunId, recoveryVersion)) {
+          return;
+        }
+
+        setRun(nextSnapshot);
+        setSidebarMessages((current) =>
+          mergeSidebarMessages(buildSidebarMessagesFromEvents(runEvents.events), current),
+        );
+        setLastSubmittedPrompt(nextSnapshot.sidebar_summary?.input_summary ?? "");
+
+        if (!isTerminalRunStatus(nextSnapshot.status)) {
+          connectToRun(savedRunId);
+        } else {
+          setStreamState(`已恢复任务：${getRunStatusLabel(nextSnapshot.status)}`);
+        }
+      } catch {
+        if (isCurrentRun(savedRunId, recoveryVersion)) {
+          activeRunIdRef.current = null;
+          window.localStorage.removeItem(LAST_ACTIVE_RUN_STORAGE_KEY);
+        }
+      }
+    })();
+  }, []);
+
+  function activateRun(runId: string | null) {
+    activeRunIdRef.current = runId;
+    activeRunVersionRef.current += 1;
+    return activeRunVersionRef.current;
+  }
+
+  function getRunVersion(runId: string) {
+    if (activeRunIdRef.current !== runId) {
+      return null;
+    }
+
+    return activeRunVersionRef.current;
+  }
+
+  function isCurrentRun(runId: string, version: number) {
+    return isMountedRef.current && activeRunIdRef.current === runId && activeRunVersionRef.current === version;
+  }
+
+  async function refreshRunSnapshot(runId: string, version: number) {
     const nextSnapshot = await getRunSnapshot(runId);
+    if (!isCurrentRun(runId, version)) {
+      return null;
+    }
+
     setRun(nextSnapshot);
+    window.localStorage.setItem(LAST_ACTIVE_RUN_STORAGE_KEY, runId);
     return nextSnapshot;
   }
 
-  async function hydrateTutorMessages(runId: string) {
+  async function hydrateTutorMessages(runId: string, version: number) {
     const runEvents = await getRunEvents(runId);
+    if (!isCurrentRun(runId, version)) {
+      return;
+    }
+
     setSidebarMessages((current) =>
       mergeSidebarMessages(buildSidebarMessagesFromEvents(runEvents.events), current),
     );
@@ -143,30 +235,60 @@ export default function HomePage() {
     eventSourceRef.current = connectRunStream(
       runId,
       (message) => {
-        void handleStreamMessage(runId, message).catch((error: unknown) => {
+        const currentVersion = getRunVersion(runId);
+        if (currentVersion === null) {
+          return;
+        }
+
+        void handleStreamMessage(runId, currentVersion, message).catch((error: unknown) => {
+          if (!isCurrentRun(runId, currentVersion)) {
+            return;
+          }
+
           const nextMessage = error instanceof Error ? error.message : "处理学习任务更新失败。";
           setErrorMessage(nextMessage);
         });
       },
-      () => setStreamState("SSE 已连接"),
       () => {
+        if (!isMountedRef.current || activeRunIdRef.current !== runId) {
+          return;
+        }
+
+        setStreamState("SSE 已连接");
+      },
+      () => {
+        if (!isMountedRef.current || activeRunIdRef.current !== runId) {
+          return;
+        }
+
         if (cancelledRunIdRef.current === runId) {
           setStreamState("SSE 已关闭");
           return;
         }
+
         setStreamState("SSE 连接异常");
       },
     );
   }
 
-  async function handleStreamMessage(runId: string, message: SseMessage) {
+  async function handleStreamMessage(runId: string, version: number, message: SseMessage) {
+    if (!isCurrentRun(runId, version)) {
+      return;
+    }
+
     setStreamState(`收到事件：${message.event}`);
 
     if (message.event === "run_cancelled") {
       cancelledRunIdRef.current = runId;
       setIsCancelling(false);
       closeRunStream();
-      const nextSnapshot = await refreshRunSnapshot(runId);
+      const nextSnapshot = await refreshRunSnapshot(runId, version);
+      if (!nextSnapshot) {
+        return;
+      }
+
+      activateRun(null);
+      window.localStorage.removeItem(LAST_ACTIVE_RUN_STORAGE_KEY);
       setStreamState(`已取消：${nextSnapshot.status}`);
       return;
     }
@@ -185,8 +307,12 @@ export default function HomePage() {
       ]);
 
       if (tutorAnswer.triggered_cards.length > 0) {
-        await refreshRunSnapshot(runId);
-        await hydrateTutorMessages(runId);
+        const nextSnapshot = await refreshRunSnapshot(runId, version);
+        if (!nextSnapshot) {
+          return;
+        }
+
+        await hydrateTutorMessages(runId, version);
       }
 
       return;
@@ -204,7 +330,10 @@ export default function HomePage() {
       message.event === "run_failed" ||
       message.event === "run_completed"
     ) {
-      const nextSnapshot = await refreshRunSnapshot(runId);
+      const nextSnapshot = await refreshRunSnapshot(runId, version);
+      if (!nextSnapshot) {
+        return;
+      }
 
       if (nextSnapshot.status === "cancelling") {
         setIsCancelling(true);
@@ -216,15 +345,29 @@ export default function HomePage() {
         closeRunStream();
         setStreamState(`已结束：${nextSnapshot.status}`);
       }
+
+      if (nextSnapshot.status === "cancelled") {
+        activateRun(null);
+        setRun(null);
+        setSidebarMessages([]);
+        setLastSubmittedPrompt("");
+        window.localStorage.removeItem(LAST_ACTIVE_RUN_STORAGE_KEY);
+      }
     }
   }
 
   async function handleCreateRun() {
+    if (submitLockRef.current || isSubmitting) {
+      return;
+    }
+
     const nextPrompt = draft.trim();
     if (!nextPrompt) {
       return;
     }
 
+    submitLockRef.current = true;
+    activateRun(null);
     setIsSubmitting(true);
     setIsCancelling(false);
     setErrorMessage("");
@@ -239,33 +382,51 @@ export default function HomePage() {
         },
         buildIdempotencyKey(),
       );
+      const nextRunVersion = activateRun(createResponse.run_id);
+      const nextSnapshot = await refreshRunSnapshot(createResponse.run_id, nextRunVersion);
+      if (!nextSnapshot) {
+        return;
+      }
 
-      await refreshRunSnapshot(createResponse.run_id);
       setLastSubmittedPrompt(nextPrompt);
       setDraft("");
+      window.localStorage.removeItem(HOMEPAGE_DRAFT_STORAGE_KEY);
       setStreamState(`任务已创建：${createResponse.status}`);
       connectToRun(createResponse.run_id);
     } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
+
       const nextMessage = error instanceof Error ? error.message : "创建学习任务失败。";
       setErrorMessage(nextMessage);
     } finally {
-      setIsSubmitting(false);
+      submitLockRef.current = false;
+      if (isMountedRef.current) {
+        setIsSubmitting(false);
+      }
     }
   }
 
   async function handleFollowupSubmit() {
+    if (submitLockRef.current || isSubmitting) {
+      return;
+    }
+
     const nextPrompt = draft.trim();
     if (!run || !nextPrompt) {
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     setErrorMessage("");
+    const optimisticMessageId = `student-question-${Date.now()}`;
     try {
       setSidebarMessages((current) => [
         ...current,
         {
-          id: `student-question-${Date.now()}`,
+          id: optimisticMessageId,
           role: "student",
           text: nextPrompt,
         },
@@ -275,15 +436,30 @@ export default function HomePage() {
         message: nextPrompt,
         mode: "tutor_question",
       });
+      if (!isMountedRef.current || activeRunIdRef.current !== run.run_id) {
+        if (isMountedRef.current) {
+          setSidebarMessages((current) => current.filter((message) => message.id !== optimisticMessageId));
+        }
+        return;
+      }
+
       setLastSubmittedPrompt(nextPrompt);
       setDraft("");
       setStreamState(`追问已接收：${response.status}`);
       connectToRun(run.run_id);
     } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
+
       const nextMessage = error instanceof Error ? error.message : "发送追问失败。";
+      setSidebarMessages((current) => current.filter((message) => message.id !== optimisticMessageId));
       setErrorMessage(nextMessage);
     } finally {
-      setIsSubmitting(false);
+      submitLockRef.current = false;
+      if (isMountedRef.current) {
+        setIsSubmitting(false);
+      }
     }
   }
 
@@ -318,20 +494,44 @@ export default function HomePage() {
 
     try {
       const response = await cancelRun(run.run_id);
+      if (!isMountedRef.current || activeRunIdRef.current !== run.run_id) {
+        return;
+      }
+
       setStreamState(response.message ?? `正在取消：${response.status}`);
-      const nextSnapshot = await refreshRunSnapshot(run.run_id);
+      const currentVersion = getRunVersion(run.run_id);
+      if (currentVersion === null) {
+        return;
+      }
+
+      const nextSnapshot = await refreshRunSnapshot(run.run_id, currentVersion);
+      if (!nextSnapshot) {
+        return;
+      }
 
       if (nextSnapshot.status === "cancelled") {
         cancelledRunIdRef.current = run.run_id;
         setIsCancelling(false);
         closeRunStream();
+        activateRun(null);
+        setRun(null);
+        setSidebarMessages([]);
+        setLastSubmittedPrompt("");
+        window.localStorage.removeItem(LAST_ACTIVE_RUN_STORAGE_KEY);
         setStreamState("已取消");
       }
     } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
+
       const nextMessage = error instanceof Error ? error.message : "取消学习任务失败。";
       setErrorMessage(nextMessage);
       setIsCancelling(false);
-      await refreshRunSnapshot(run.run_id);
+      const currentVersion = getRunVersion(run.run_id);
+      if (currentVersion !== null) {
+        await refreshRunSnapshot(run.run_id, currentVersion);
+      }
     }
   }
 
@@ -349,7 +549,12 @@ export default function HomePage() {
       throw new Error(response.message || "卡片刷新请求未被接受。");
     }
 
-    await refreshRunSnapshot(request.runId);
+    const currentVersion = getRunVersion(request.runId);
+    if (currentVersion === null) {
+      return;
+    }
+
+    await refreshRunSnapshot(request.runId, currentVersion);
   }
 
   const currentStageId = run?.current_stage;
@@ -359,6 +564,10 @@ export default function HomePage() {
     !isSubmitting &&
     !isCancelling &&
     !isTerminalRunStatus(run?.status);
+  const handleDraftChange = (value: string) => {
+    hasInteractedWithDraftRef.current = true;
+    setDraft(value);
+  };
   const inputSummary = run?.sidebar_summary?.input_summary ?? lastSubmittedPrompt;
   const events = run?.sidebar_summary?.latest_key_events ?? [];
   const generatedCardCount = Object.values(run?.cards_by_stage ?? {}).reduce(
@@ -458,7 +667,7 @@ export default function HomePage() {
             isSubmitting={isSubmitting}
             errorMessage={errorMessage}
             streamState={streamState}
-            onDraftChange={setDraft}
+            onDraftChange={handleDraftChange}
             onSubmit={handleSubmit}
           />
         }
