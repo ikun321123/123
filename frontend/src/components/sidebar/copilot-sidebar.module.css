@@ -210,6 +210,11 @@
   gap: var(--space-3);
 }
 
+.composerActions {
+  display: flex;
+  gap: 10px;
+}
+
 .textarea {
   width: 100%;
   resize: vertical;
@@ -222,12 +227,23 @@
 }
 
 .button {
+  flex: 1;
   height: 44px;
   border: none;
   border-radius: 8px;
   background: var(--color-primary);
   color: white;
   font-weight: 600;
+}
+
+.secondaryButton {
+  height: 44px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 8px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-weight: 600;
+  padding: 0 14px;
 }
 
 .button:disabled {
@@ -239,5 +255,9 @@
 @media (max-width: 640px) {
   .sidebar {
     padding: 18px;
+  }
+
+  .composerActions {
+    flex-direction: column;
   }
 }

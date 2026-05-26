@@ -61,6 +61,15 @@ vi.mock("@/src/components/sidebar/CopilotSidebar", () => ({
         >
           submit
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            const onStartNewRun = props.onStartNewRun as (() => void) | undefined;
+            onStartNewRun?.();
+          }}
+        >
+          start-new-run
+        </button>
       </div>
     );
   },
@@ -583,6 +592,82 @@ describe("HomePage tutor followup state", () => {
     });
     await waitFor(() => {
       expect(screen.getByTestId("sidebar-messages")).not.toHaveTextContent("Why is BFS level-order?");
+    });
+  });
+
+  it("allows switching a recovered run back to create mode", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "run_recover_001");
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_recover_001",
+        status: "completed",
+      }),
+    );
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_recover_001",
+      events: [],
+    });
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(latestSidebarProps?.mode).toBe("followup");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "start-new-run" }));
+
+    await waitFor(() => {
+      expect(latestSidebarProps?.mode).toBe("create");
+    });
+    expect(window.localStorage.getItem("homepage:last-active-run-id")).toBeNull();
+  });
+
+  it("clears the active run before creating a replacement run", async () => {
+    window.localStorage.setItem("homepage:last-active-run-id", "run_old_002");
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_old_002",
+        status: "completed",
+      }),
+    );
+    getRunEventsMock.mockResolvedValue({
+      run_id: "run_old_002",
+      events: [],
+    });
+    createRunMock.mockResolvedValue({
+      run_id: "run_new_002",
+      status: "pending",
+      current_stage: "stage_1_foundation",
+      stream_url: "/api/runs/run_new_002/stream",
+      poll_url: "/api/runs/run_new_002",
+      created_at: "2026-05-22T00:00:00Z",
+    });
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(latestSidebarProps?.mode).toBe("followup");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "start-new-run" }));
+    fireEvent.change(screen.getByLabelText("draft"), {
+      target: { value: "Create a replacement run" },
+    });
+
+    getRunSnapshotMock.mockResolvedValue(
+      buildRunSnapshot({
+        run_id: "run_new_002",
+        status: "streaming",
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    await waitFor(() => {
+      expect(createRunMock).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(window.localStorage.getItem("homepage:last-active-run-id")).toBe("run_new_002");
     });
   });
 

@@ -463,6 +463,21 @@ export default function HomePage() {
     }
   }
 
+  function handleStartNewRun() {
+    closeRunStream();
+    activateRun(null);
+    setRun(null);
+    setSidebarMessages([]);
+    setLastSubmittedPrompt("");
+    setErrorMessage("");
+    setIsSubmitting(false);
+    setIsCancelling(false);
+    cancelledRunIdRef.current = null;
+    submitLockRef.current = false;
+    setStreamState("准备创建新的学习任务");
+    window.localStorage.removeItem(LAST_ACTIVE_RUN_STORAGE_KEY);
+  }
+
   async function handleSubmit() {
     if (composerMode === "create") {
       await handleCreateRun();
@@ -669,6 +684,7 @@ export default function HomePage() {
             streamState={streamState}
             onDraftChange={handleDraftChange}
             onSubmit={handleSubmit}
+            onStartNewRun={handleStartNewRun}
           />
         }
         workspace={

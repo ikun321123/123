@@ -63,7 +63,7 @@ class TestPlanningAgentClient(unittest.TestCase):
 
         self.assertEqual(
             learning_path["path_title"],
-            "Clarify traversal vs search, then reinforce with practice and code",
+            "先理清 traversal / search，再用练习和代码巩固",
         )
         self.assertEqual(learning_path["stages"][0]["stage_id"], "stage_1_foundation")
         self.assertEqual(len(llm_client.calls), 1)
@@ -96,21 +96,62 @@ class TestPlanningAgentClient(unittest.TestCase):
                 "affinity_buckets": snapshot.affinity_buckets,
             },
         )
-        self.assertIn("Return only a single valid JSON object", call["system_prompt"])
-        self.assertIn("Do not wrap the result in a top-level \"learning_path\" property", call["system_prompt"])
-        self.assertIn("The top-level JSON object must contain these fields directly", call["system_prompt"])
+        self.assertIn("返回值必须是且只能是一个符合 learning_path schema 的合法 JSON 对象", call["system_prompt"])
+        self.assertIn("所有面向学习者的自然语言内容必须使用简体中文", call["system_prompt"])
+        self.assertIn("不要把结果包在顶层 \"learning_path\" 字段里", call["system_prompt"])
+        self.assertIn("顶层 JSON 对象必须直接包含这些字段", call["system_prompt"])
         self.assertIn("\"path_title\": string", call["system_prompt"])
         self.assertIn("\"estimated_total_time\": string", call["system_prompt"])
         self.assertIn("\"current_stage_index\": integer", call["system_prompt"])
         self.assertIn("\"stages\": array of objects", call["system_prompt"])
-        self.assertIn("Each object inside \"stages\" must contain exactly these fields", call["system_prompt"])
+        self.assertIn("\"stages\" 数组中的每个对象必须且只能包含这些字段", call["system_prompt"])
         self.assertIn("\"stage_id\": string", call["system_prompt"])
         self.assertIn("\"label\": string", call["system_prompt"])
         self.assertIn("\"status\": string", call["system_prompt"])
         self.assertIn("\"goal\": string", call["system_prompt"])
-        self.assertIn("\"stage_title\", \"stage_description\", \"estimated_time\", \"unit_ids\", or \"resource_styles\"", call["system_prompt"])
-        self.assertIn("Do not wrap the JSON in markdown fences", call["system_prompt"])
-        self.assertIn("Do not include any explanation", call["system_prompt"])
+        self.assertIn("\"stage_title\"、\"stage_description\"、\"estimated_time\"、\"unit_ids\"、\"resource_styles\"", call["system_prompt"])
+        self.assertIn("不要使用 markdown 代码块", call["system_prompt"])
+        self.assertIn("不要输出解释、前言或结尾补充", call["system_prompt"])
+
+    def test_planning_agent_falls_back_when_llm_returns_english_visible_copy(self) -> None:
+        snapshot = RetrievalSnapshot.from_mapping(
+            load_fixture("retrieval_snapshots", "create_run_snapshot.json")
+        )
+        llm_client = _StubLlmClient(
+            {
+                "path_title": "Clarify traversal vs search, then reinforce with practice and code",
+                "estimated_total_time": "18 minutes",
+                "current_stage_index": 1,
+                "stages": [
+                    {
+                        "stage_id": "stage_1_foundation",
+                        "label": "Clarify core distinctions",
+                        "status": "current",
+                        "goal": "Separate traversal mechanics from search strategy.",
+                    }
+                ],
+            }
+        )
+        client = PlanningAgentClient(llm_client=llm_client)
+
+        learning_path = asyncio.run(
+            client.build_learning_path(
+                learner_profile={
+                    "weak_topics": ["tree", "graph"],
+                    "goal_type": "final-exam",
+                },
+                snapshot=snapshot,
+                current_stage="stage_1_foundation",
+            )
+        )
+
+        self.assertEqual(learning_path["path_title"], "先理清 tree / graph，再用练习和代码巩固")
+        self.assertEqual(learning_path["estimated_total_time"], "约 12 分钟")
+        self.assertEqual(learning_path["stages"][0]["label"], "先理清核心区别")
+        self.assertEqual(
+            learning_path["stages"][0]["goal"],
+            "先把 tree / graph 里的关键概念和使用场景区分清楚。",
+        )
 
     def test_planning_agent_rejects_empty_retrieval_snapshot_before_planning(self) -> None:
         llm_client = _StubLlmClient(

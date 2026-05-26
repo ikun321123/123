@@ -18,6 +18,7 @@ interface CopilotSidebarProps {
   streamState: string;
   onDraftChange: (value: string) => void;
   onSubmit: () => void;
+  onStartNewRun?: () => void;
 }
 
 export function CopilotSidebar({
@@ -33,6 +34,7 @@ export function CopilotSidebar({
   streamState,
   onDraftChange,
   onSubmit,
+  onStartNewRun,
 }: CopilotSidebarProps) {
   const isFollowupMode = mode === "followup";
   const weakTopics = learnerProfile?.weak_topics?.value;
@@ -148,9 +150,16 @@ export function CopilotSidebar({
           }
           rows={8}
         />
-        <button className={styles.button} disabled={isSubmitting || !draft.trim()} onClick={onSubmit} type="button">
-          {isSubmitting ? "提交中..." : isFollowupMode ? "发送追问" : "创建学习任务"}
-        </button>
+        <div className={styles.composerActions}>
+          {isFollowupMode ? (
+            <button className={styles.secondaryButton} onClick={onStartNewRun} type="button">
+              新建 run
+            </button>
+          ) : null}
+          <button className={styles.button} disabled={isSubmitting || !draft.trim()} onClick={onSubmit} type="button">
+            {isSubmitting ? "提交中..." : isFollowupMode ? "发送追问" : "创建学习任务"}
+          </button>
+        </div>
       </div>
     </div>
   );

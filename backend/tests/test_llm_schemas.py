@@ -33,15 +33,15 @@ class TestLlmSchemas(unittest.TestCase):
         normalized = validate_schema_payload(
             "learning_path",
             {
-                "path_title": "Clarify traversal vs search, then reinforce with practice and code",
-                "estimated_total_time": "18 minutes",
+                "path_title": "先理清 traversal / search，再用练习和代码巩固",
+                "estimated_total_time": "约 18 分钟",
                 "current_stage_index": 1,
                 "stages": [
                     {
                         "stage_id": "stage_1_foundation",
-                        "label": "Clarify core distinctions",
+                        "label": "先理清核心区别",
                         "status": "current",
-                        "goal": "Separate traversal mechanics from search strategy.",
+                        "goal": "先把 traversal 和 search 的使用场景区分清楚。",
                     }
                 ],
             },
@@ -53,15 +53,15 @@ class TestLlmSchemas(unittest.TestCase):
             validate_schema_payload(
                 "learning_path",
                 {
-                    "path_title": "Clarify traversal vs search, then reinforce with practice and code",
-                    "estimated_total_time": "18 minutes",
+                    "path_title": "先理清 traversal / search，再用练习和代码巩固",
+                    "estimated_total_time": "约 18 分钟",
                     "current_stage_index": 1,
                     "stages": [
                         {
                             "stage_id": "stage_1_foundation",
-                            "label": "Clarify core distinctions",
+                            "label": "先理清核心区别",
                             "status": "current",
-                            "goal": "Separate traversal mechanics from search strategy.",
+                            "goal": "先把 traversal 和 search 的使用场景区分清楚。",
                         }
                     ],
                     "refresh_count": 1,
@@ -73,42 +73,42 @@ class TestLlmSchemas(unittest.TestCase):
             "learning_path_body",
             {
                 "body_type": "learning_path_body",
-                "path_title": "Clarify traversal vs search, then reinforce with practice and code",
-                "estimated_total_time": "18 minutes",
+                "path_title": "先理清 traversal / search，再用练习和代码巩固",
+                "estimated_total_time": "约 18 分钟",
                 "current_stage_index": 1,
                 "stages": [
                     {
                         "stage_id": "stage_1_foundation",
-                        "label": "Clarify core distinctions",
+                        "label": "先理清核心区别",
                         "status": "current",
-                        "goal": "Separate traversal mechanics from search strategy.",
+                        "goal": "先把 traversal 和 search 的使用场景区分清楚。",
                     }
                 ],
-                "first_action": "Read the explanation card first.",
-                "why_this_order": "Conceptual confusion is the current bottleneck.",
+                "first_action": "先看讲解卡。",
+                "why_this_order": "当前瓶颈主要是概念混淆。",
             },
         )
         self.assertEqual(normalized["body_type"], "learning_path_body")
-        self.assertEqual(normalized["first_action"], "Read the explanation card first.")
+        self.assertEqual(normalized["first_action"], "先看讲解卡。")
 
     def test_learning_path_body_requires_body_type(self) -> None:
         with self.assertRaises(ValidationError):
             validate_schema_payload(
                 "learning_path_body",
                 {
-                    "path_title": "Clarify traversal vs search, then reinforce with practice and code",
-                    "estimated_total_time": "18 minutes",
+                    "path_title": "先理清 traversal / search，再用练习和代码巩固",
+                    "estimated_total_time": "约 18 分钟",
                     "current_stage_index": 1,
                     "stages": [
                         {
                             "stage_id": "stage_1_foundation",
-                            "label": "Clarify core distinctions",
+                            "label": "先理清核心区别",
                             "status": "current",
-                            "goal": "Separate traversal mechanics from search strategy.",
+                            "goal": "先把 traversal 和 search 的使用场景区分清楚。",
                         }
                     ],
-                    "first_action": "Read the explanation card first.",
-                    "why_this_order": "Conceptual confusion is the current bottleneck.",
+                    "first_action": "先看讲解卡。",
+                    "why_this_order": "当前瓶颈主要是概念混淆。",
                 },
             )
 
